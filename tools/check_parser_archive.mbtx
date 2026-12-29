@@ -1,0 +1,379 @@
+----
+import {
+  "moonbitlang/core/archive/zip",
+  "moonbitlang/core/async",
+  "moonbitlang/core/async/fs",
+  "moonbitlang/core/async/process",
+  "moonbitlang/core/async/stdio",
+  "moonbitlang/core/debug",
+  "moonbitlang/core/encoding/utf8",
+  "moonbitlang/core/env",
+  "moonbitlang/core/path",
+  "moonbitlang/core/set",
+}
+----
+
+///|
+const EXTRACT_BUFFER_SIZE : Int32 = 65536
+
+///|
+priv suberror ArchiveCheckError {
+  ArchiveCheckError(String)
+}
+
+///|
+fn[T] fail_check(message : String) -> T raise ArchiveCheckError {
+  raise ArchiveCheckError(message)
+}
+
+///|
+fn split_posix_parts(name : String) -> Array[String] {
+  let parts : Array[String] = []
+  for part in name.split("/") {
+    if !part.is_empty() {
+      parts.push(part.to_owned())
+    }
+  }
+  parts
+}
+
+///|
+fn has_path_part(name : String, target : String) -> Bool {
+  for part in split_posix_parts(name) {
+    if part == target {
+      return true
+    }
+  }
+  false
+}
+
+///|
+fn is_unsafe_archive_member(name : String) -> Bool {
+  if name.is_empty() ||
+    name.has_prefix("/") ||
+    name.has_prefix("\\") ||
+    name.contains("\\") {
+    return true
+  }
+  let parts = split_posix_parts(name)
+  for index, part in parts {
+    if part == ".." {
+      return true
+    }
+    if index == 0 && part.contains(":") {
+      return true
+    }
+  }
+  false
+}
+
+///|
+fn join_relative_parts(base : String, name : String) -> String {
+  let mut current = @path.Path(base)
+  for part in split_posix_parts(name) {
+    current = current / @path.Path(part)
+  }
+  current.to_string()
+}
+
+///|
+async fn read_zip_directory(
+  file : @fs.File,
+  archive_path : String,
+) -> (Int64, @zip.Directory) raise ArchiveCheckError {
+  let size = file.size() catch {
+    err => fail_check("failed to stat archive \{archive_path}: \{err}")
+  }
+  let reader = @zip.DirectoryReader(size.reinterpret_as_uint64())
+  let mut input : BytesView = b""
+  for ;; {
+    let step = reader.advance(input) catch {
+      err =>
+        fail_check("failed to read ZIP directory of \{archive_path}: \{err}")
+    }
+    match step {
+      NeedRead(range) => {
+        let offset = range.offset().reinterpret_as_int64()
+        let chunk = file.at(offset).read_exactly(range.length()) catch {
+            err =>
+              fail_check(
+                "failed to read archive \{archive_path} at offset \{offset}: \{@debug.to_string(err)}",
+              )
+          }
+        input = chunk[:]
+      }
+      Done(directory) => return (size, directory)
+    }
+  }
+}
+
+///|
+async fn extract_archive(
+  file : @fs.File,
+  directory : @zip.Directory,
+  destination : String,
+) -> Unit raise ArchiveCheckError {
+  let out_buf = FixedArray::make(EXTRACT_BUFFER_SIZE, b'\x00')
+  let entries = directory.entries()
+  for index in 0..<entries.length() {
+    let entry = entries[index]
+    let name = entry.name()
+    let target = join_relative_parts(destination, name)
+    if entry.is_directory() || name.has_suffix("/") {
+      @fs.mkdir(target, recursive=true, allow_existing=true) catch {
+        err => fail_check("failed to create directory \{target}: \{err}")
+      }
+      continue
+    }
+    let parent = @path.Path(target).dirname().to_string()
+    if !parent.is_empty() {
+      @fs.mkdir(parent, recursive=true, allow_existing=true) catch {
+        err => fail_check("failed to create parent directory \{parent}: \{err}")
+      }
+    }
+    let entry_reader = directory.open_entry(index) catch {
+      err => fail_check("failed to open archive entry \{name}: \{err}")
+    }
+    let out = @fs.open(target, mode=WriteOnly, create_mode=CreateOrTruncate) catch {
+      err => fail_check("failed to create extracted file \{target}: \{err}")
+    }
+    defer out.close()
+    let mut input : BytesView = b""
+    for ;; {
+      let status = entry_reader.step(input, out_buf.mut_view()) catch {
+        err => fail_check("failed to decompress archive entry \{name}: \{err}")
+      }
+      let produced = entry_reader.last_produced()
+      if produced > 0 {
+        out.write(Bytes::from_array(out_buf[:produced])) catch {
+          err =>
+            fail_check(
+              "failed to write extracted file \{target}: \{@debug.to_string(err)}",
+            )
+        }
+      }
+      match status {
+        NeedRead(range) => {
+          let offset = range.offset().reinterpret_as_int64()
+          let chunk = file.at(offset).read_exactly(range.length()) catch {
+              err =>
+                fail_check(
+                  "failed to read entry \{name} at offset \{offset}: \{@debug.to_string(err)}",
+                )
+            }
+          input = chunk[:]
+        }
+        NeedMoreOutput => input = b""
+        Done => break
+      }
+    }
+  }
+}
+
+///|
+fn validate_archive_entries(
+  directory : @zip.Directory,
+) -> (UInt64, Int32) raise ArchiveCheckError {
+  let names : @set.Set[String] = @set.Set([])
+  let mut expanded_bytes = 0UL
+  for entry in directory.entries() {
+    names.insert(entry.name())
+    expanded_bytes += entry.uncompressed_size()
+  }
+  let required : Array[String] = [
+    "moon.mod", "LICENSE", "README.mbt.md", "metadata/moon.pkg", "metadata/testdata/minimal_pe32.winmd",
+    "bindgen/moon.pkg", "cmd/winmd_bindgen/moon.pkg", "cmd/winmd_pprint/moon.pkg",
+    "winmd/INVENTORY.json", "winmd/Windows.Win32.winmd", "tools/compare_dump.mbtx",
+  ]
+  let missing : Array[String] = []
+  for item in required {
+    if !names.contains(item) {
+      missing.push(item)
+    }
+  }
+  if !missing.is_empty() {
+    missing.sort()
+    let listed = missing.join(", ")
+    fail_check("Missing parser release files: [\{listed}]")
+  }
+  for name in names {
+    if name.has_prefix("generated/") || has_path_part(name, "_build") {
+      fail_check(
+        "Parser archive unexpectedly includes generated module or build outputs",
+      )
+    }
+    if is_unsafe_archive_member(name) {
+      fail_check("Unsafe archive member")
+    }
+  }
+  (expanded_bytes, names.length())
+}
+
+///|
+fn print_usage() -> Unit {
+  println(
+    "Usage: moon run --target native tools/check_parser_archive.mbtx -- <ARCHIVE_ZIP>\n\n" +
+    "Check that the standalone parser archive is complete and independently testable.",
+  )
+}
+
+///|
+async fn run_main() -> Unit raise ArchiveCheckError {
+  let args = @env.args()
+  if args.length() == 2 && (args[1] == "-h" || args[1] == "--help") {
+    print_usage()
+    return
+  }
+  if args.length() != 2 {
+    fail_check(
+      "Usage: moon run --target native tools/check_parser_archive.mbtx -- <ARCHIVE_ZIP>",
+    )
+  }
+  let archive_path = @path.Path(args[1]).resolve() catch {
+    err =>
+      fail_check(
+        "failed to resolve archive path \{args[1]}: \{@debug.to_string(err)}",
+      )
+  }
+  let archive = archive_path.to_string()
+  let extracted = @fs.tmpdir(prefix="win32-parser-archive-") catch {
+    err => fail_check("failed to create temporary directory: \{err}")
+  }
+  defer (@fs.remove(extracted, recursive=true, allow_missing=true) catch {
+    _ => ()
+  })
+  {
+    let file = @fs.open(archive, mode=ReadOnly) catch {
+      err => fail_check("failed to open archive \{archive}: \{err}")
+    }
+    defer file.close()
+    let (compressed_bytes, directory) = read_zip_directory(file, archive)
+    let (expanded_bytes, entry_count) = validate_archive_entries(directory)
+    println(
+      "Parser archive: \{compressed_bytes} compressed bytes, " +
+      "\{expanded_bytes} expanded bytes, \{entry_count} entries",
+    )
+    extract_archive(file, directory, extracted)
+  }
+  let commands : Array[Array[String]] = [
+    ["check", "--target", "native"],
+    ["test", "--target", "native"],
+    ["test", "--target", "native", "--release"],
+    ["test", "--target", "native", "tools/compare_dump.mbtx"],
+  ]
+  for command in commands {
+    let _ = @process.run(
+      "moon",
+      command,
+      cwd=extracted,
+      stdin=Inherit,
+      stdout=Inherit,
+      stderr=Inherit,
+      accepted_exit_code=code => code == 0,
+    ) catch {
+      err => {
+        let cmd_text = command.join(" ")
+        fail_check("moon \{cmd_text} failed in \{extracted}: \{err}")
+      }
+    }
+  }
+}
+
+///|
+fn main {
+  run_main() catch {
+    ArchiveCheckError(msg) => {
+      @stdio.stderr.write(@utf8.encode("\{msg}\n")) catch {
+        _ => ()
+      }
+      @env.exit(1)
+    }
+  }
+}
+
+///|
+test "archive safety rejects traversal and absolute paths" {
+  assert_true(is_unsafe_archive_member("/etc/passwd"))
+  assert_true(is_unsafe_archive_member("../escape"))
+  assert_true(is_unsafe_archive_member("a/../b"))
+  assert_true(is_unsafe_archive_member("C:/Windows/win.ini"))
+  assert_true(is_unsafe_archive_member("a\\b"))
+  assert_false(is_unsafe_archive_member("metadata/testdata/minimal_pe32.winmd"))
+  assert_true(has_path_part("_build/foo", "_build"))
+  assert_true(has_path_part("a/_build/foo", "_build"))
+  assert_false(has_path_part("a/build/foo", "_build"))
+}
+
+///|
+async test "read, validate, and extract parser archive roundtrip" {
+  let tmp = @fs.tmpdir(prefix="win32-check-archive-test-")
+  defer (@fs.remove(tmp, recursive=true, allow_missing=true) catch { _ => () })
+  let required : Array[String] = [
+    "moon.mod", "LICENSE", "README.mbt.md", "metadata/moon.pkg", "metadata/testdata/minimal_pe32.winmd",
+    "bindgen/moon.pkg", "cmd/winmd_bindgen/moon.pkg", "cmd/winmd_pprint/moon.pkg",
+    "winmd/INVENTORY.json", "winmd/Windows.Win32.winmd", "tools/compare_dump.mbtx",
+  ]
+  let archive = @zip.Archive()
+  for name in required {
+    archive.insert(name, @utf8.encode("content:\{name}"))
+  }
+  let zip_path = (@path.Path(tmp) / @path.Path("parser.zip")).to_string()
+  @fs.write_binary(zip_path, @zip.write(archive), create_mode=CreateOrTruncate)
+  let out_dir = (@path.Path(tmp) / @path.Path("extracted")).to_string()
+  @fs.mkdir(out_dir, recursive=true)
+  {
+    let file = @fs.open(zip_path, mode=ReadOnly)
+    defer file.close()
+    let (compressed, directory) = read_zip_directory(file, zip_path)
+    assert_true(compressed > 0L)
+    let (expanded, count) = validate_archive_entries(directory)
+    assert_eq(count, required.length())
+    assert_true(expanded > 0UL)
+    extract_archive(file, directory, out_dir)
+  }
+  let extracted_sample = (@path.Path(out_dir) /
+  @path.Path("tools") /
+  @path.Path("compare_dump.mbtx")).to_string()
+  assert_eq(@fs.read_text(extracted_sample), "content:tools/compare_dump.mbtx")
+  // Missing required entry is rejected.
+  let incomplete = @zip.Archive()
+  incomplete.insert("moon.mod", b"name = \"x\"")
+  let bad_zip = (@path.Path(tmp) / @path.Path("bad.zip")).to_string()
+  @fs.write_binary(
+    bad_zip,
+    @zip.write(incomplete),
+    create_mode=CreateOrTruncate,
+  )
+  {
+    let file = @fs.open(bad_zip, mode=ReadOnly)
+    defer file.close()
+    let (_, dir) = read_zip_directory(file, bad_zip)
+    let res : Result[(UInt64, Int32), ArchiveCheckError] = Ok(
+      validate_archive_entries(dir),
+    ) catch {
+      e => Err(e)
+    }
+    match res {
+      Err(ArchiveCheckError(msg)) =>
+        assert_true(msg.contains("Missing parser release files"))
+      Ok(_) => fail("expected missing files error")
+    }
+  }
+  // Unexpected generated/ entry is rejected.
+  archive.insert("generated/moon.mod", b"")
+  let gen_zip = (@path.Path(tmp) / @path.Path("gen.zip")).to_string()
+  @fs.write_binary(gen_zip, @zip.write(archive), create_mode=CreateOrTruncate)
+  let file = @fs.open(gen_zip, mode=ReadOnly)
+  defer file.close()
+  let (_, dir) = read_zip_directory(file, gen_zip)
+  let res : Result[(UInt64, Int32), ArchiveCheckError] = Ok(
+    validate_archive_entries(dir),
+  ) catch {
+    e => Err(e)
+  }
+  match res {
+    Err(ArchiveCheckError(msg)) =>
+      assert_true(msg.contains("unexpectedly includes generated module"))
+    Ok(_) => fail("expected generated/ rejection")
+  }
+}

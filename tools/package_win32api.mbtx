@@ -1,0 +1,370 @@
+----
+import {
+  "moonbitlang/core/archive/zip",
+  "moonbitlang/core/async",
+  "moonbitlang/core/async/fs",
+  "moonbitlang/core/async/process",
+  "moonbitlang/core/async/stdio",
+  "moonbitlang/core/debug",
+  "moonbitlang/core/encoding/utf8",
+  "moonbitlang/core/env",
+  "moonbitlang/core/path",
+  "moonbitlang/core/set",
+}
+----
+
+///|
+const ARCHIVE_NAME : String = "moonbit-community-win32api-0.1.0.zip"
+
+///|
+priv suberror PackageError {
+  PackageError(String)
+}
+
+///|
+fn[T] fail_pkg(message : String) -> T raise PackageError {
+  raise PackageError(message)
+}
+
+///|
+fn is_ignored_dir(name : String) -> Bool {
+  name == "_build" || name == "target" || name == ".mooncakes" || name == ".git"
+}
+
+///|
+async fn copy_file_streaming(
+  src : String,
+  dst : String,
+) -> Unit raise PackageError {
+  let input = @fs.open(src, mode=ReadOnly) catch {
+    err => fail_pkg("failed to open \{src}: \{err}")
+  }
+  defer input.close()
+  let output = @fs.open(dst, mode=WriteOnly, create_mode=CreateOrTruncate) catch {
+    err => fail_pkg("failed to create \{dst}: \{err}")
+  }
+  defer output.close()
+  output.write_reader(input) catch {
+    err => fail_pkg("failed to copy \{src} to \{dst}: \{err}")
+  }
+}
+
+///|
+async fn copy_tree(
+  src_dir : String,
+  dst_dir : String,
+  rel_prefix : String,
+  expected : Array[String],
+) -> Unit raise PackageError {
+  let entries = @fs.readdir(src_dir, include_hidden=true, sort=true) catch {
+    err => fail_pkg("failed to read directory \{src_dir}: \{err}")
+  }
+  for name in entries {
+    let src_path = (@path.Path(src_dir) / @path.Path(name)).to_string()
+    let kind = @fs.kind(src_path, follow_symlink=true) catch {
+      err => fail_pkg("failed to stat \{src_path}: \{err}")
+    }
+    let rel = if rel_prefix.is_empty() { name } else { "\{rel_prefix}/\{name}" }
+    let dst_path = (@path.Path(dst_dir) / @path.Path(name)).to_string()
+    match kind {
+      Directory => {
+        if is_ignored_dir(name) {
+          continue
+        }
+        @fs.mkdir(dst_path, recursive=true, allow_existing=true) catch {
+          err => fail_pkg("failed to create directory \{dst_path}: \{err}")
+        }
+        copy_tree(src_path, dst_path, rel, expected)
+      }
+      Regular => {
+        let data = @fs.read_binary(src_path) catch {
+          err => fail_pkg("failed to read \{src_path}: \{err}")
+        }
+        @fs.write_binary(dst_path, data, create_mode=CreateOrTruncate) catch {
+          err => fail_pkg("failed to write \{dst_path}: \{err}")
+        }
+        expected.push(rel)
+      }
+      _ => ()
+    }
+  }
+}
+
+///|
+async fn stage(
+  source : String,
+  destination : String,
+) -> Array[String] raise PackageError {
+  let exists = @fs.exists(destination) catch {
+    err => fail_pkg("failed to inspect \{destination}: \{err}")
+  }
+  if exists {
+    fail_pkg("Refusing to overwrite existing staging directory: \{destination}")
+  }
+  @fs.mkdir(destination, recursive=true) catch {
+    err => fail_pkg("failed to create staging directory \{destination}: \{err}")
+  }
+  let expected : Array[String] = []
+  copy_tree(source, destination, "", expected)
+  println("Staged complete win32api sources at \{destination}")
+  expected
+}
+
+///|
+async fn read_zip_directory(
+  archive_path : String,
+) -> (Int64, @zip.Directory) raise PackageError {
+  let file = @fs.open(archive_path, mode=ReadOnly) catch {
+    err => fail_pkg("failed to open archive \{archive_path}: \{err}")
+  }
+  defer file.close()
+  let size = file.size() catch {
+    err => fail_pkg("failed to stat archive \{archive_path}: \{err}")
+  }
+  let reader = @zip.DirectoryReader(size.reinterpret_as_uint64())
+  let mut input : BytesView = b""
+  for ;; {
+    let step = reader.advance(input) catch {
+      err => fail_pkg("failed to read ZIP directory of \{archive_path}: \{err}")
+    }
+    match step {
+      NeedRead(range) => {
+        let offset = range.offset().reinterpret_as_int64()
+        let chunk = file.at(offset).read_exactly(range.length()) catch {
+            err =>
+              fail_pkg(
+                "failed to read archive \{archive_path} at offset \{offset}: \{@debug.to_string(err)}",
+              )
+          }
+        input = chunk[:]
+      }
+      Done(directory) => return (size, directory)
+    }
+  }
+}
+
+///|
+async fn find_repo_root() -> String raise PackageError {
+  let cwd = @env.current_dir().unwrap_or(".")
+  let candidates = [@path.Path(cwd), @path.Path(cwd) / @path.Path("..")]
+  for candidate in candidates {
+    let marker = (candidate / @path.Path("generated") / @path.Path("moon.mod")).to_string()
+    let exists = @fs.exists(marker) catch { _ => false }
+    if exists {
+      let resolved = @fs.realpath(candidate.to_string()) catch {
+        err => fail_pkg("failed to resolve repository root: \{err}")
+      }
+      return resolved
+    }
+  }
+  fail_pkg("could not locate generated/moon.mod from current directory \{cwd}")
+}
+
+///|
+fn parse_stage_arg(args : Array[String]) -> (Bool, String?) raise PackageError {
+  let mut stage_path : String? = None
+  let mut index = 1
+  while index < args.length() {
+    let arg = args[index]
+    if arg == "-h" || arg == "--help" {
+      return (true, None)
+    } else if arg == "--stage" {
+      if index + 1 >= args.length() {
+        fail_pkg("missing path argument for --stage")
+      }
+      stage_path = Some(args[index + 1])
+      index += 2
+    } else if arg.has_prefix("--stage=") {
+      let value = arg[8:].to_owned()
+      if value.is_empty() {
+        fail_pkg("missing path argument for --stage")
+      }
+      stage_path = Some(value)
+      index += 1
+    } else {
+      fail_pkg("unexpected argument: \{arg}")
+    }
+  }
+  (false, stage_path)
+}
+
+///|
+fn print_usage() -> Unit {
+  println(
+    "Usage: moon run --target native tools/package_win32api.mbtx -- [--stage PATH]\n\n" +
+    "Package the complete independent bindings module outside parent ignore rules.\n\n" +
+    "Options:\n" +
+    "  --stage PATH  Create a persistent source copy for validation/publication\n" +
+    "  -h, --help    Show this help message and exit",
+  )
+}
+
+///|
+async fn run_main() -> Unit raise PackageError {
+  let (show_help, stage_arg) = parse_stage_arg(@env.args())
+  if show_help {
+    print_usage()
+    return
+  }
+  let root = find_repo_root()
+  let source = (@path.Path(root) / @path.Path("generated")).to_string()
+  match stage_arg {
+    Some(raw_stage) => {
+      let resolved = @path.Path(raw_stage).resolve() catch {
+        err =>
+          fail_pkg(
+            "failed to resolve staging path \{raw_stage}: \{@debug.to_string(err)}",
+          )
+      }
+      stage(source, resolved.to_string()) |> ignore
+    }
+    None => {
+      let temporary = @fs.tmpdir(prefix="win32api-release-") catch {
+        err => fail_pkg("failed to create temporary directory: \{err}")
+      }
+      defer (@fs.remove(temporary, recursive=true, allow_missing=true) catch {
+        _ => ()
+      })
+      let destination = (@path.Path(temporary) / @path.Path("module")).to_string()
+      let expected = stage(source, destination)
+      let _ = @process.run(
+        "moon",
+        ["package"],
+        cwd=destination,
+        stdin=Inherit,
+        stdout=Inherit,
+        stderr=Inherit,
+        accepted_exit_code=code => code == 0,
+      ) catch {
+        err => fail_pkg("moon package failed in \{destination}: \{err}")
+      }
+      let archive = (@path.Path(destination) /
+      @path.Path("_build") /
+      @path.Path("publish") /
+      @path.Path(ARCHIVE_NAME)).to_string()
+      let (compressed_bytes, directory) = read_zip_directory(archive)
+      let names : @set.Set[String] = @set.Set([])
+      let mut expanded_bytes = 0UL
+      for entry in directory.entries() {
+        names.insert(entry.name())
+        expanded_bytes += entry.uncompressed_size()
+      }
+      let missing : Array[String] = []
+      for rel in expected {
+        if !names.contains(rel) {
+          missing.push(rel)
+        }
+      }
+      if !missing.is_empty() {
+        missing.sort()
+        let listed = missing.join(", ")
+        fail_pkg("Source files missing from bindings archive: [\{listed}]")
+      }
+      println(
+        "Bindings archive: \{compressed_bytes} compressed bytes, " +
+        "\{expanded_bytes} expanded bytes, \{names.length()} entries",
+      )
+      let publish_dir = (@path.Path(source) /
+      @path.Path("_build") /
+      @path.Path("publish")).to_string()
+      @fs.mkdir(publish_dir, recursive=true, allow_existing=true) catch {
+        err => fail_pkg("failed to create directory \{publish_dir}: \{err}")
+      }
+      let output = (@path.Path(publish_dir) / @path.Path(ARCHIVE_NAME)).to_string()
+      copy_file_streaming(archive, output)
+      println(output)
+    }
+  }
+}
+
+///|
+fn main {
+  run_main() catch {
+    PackageError(msg) => {
+      @stdio.stderr.write(@utf8.encode("\{msg}\n")) catch {
+        _ => ()
+      }
+      @env.exit(1)
+    }
+  }
+}
+
+///|
+test "parse_stage_arg parses flags and rejects invalid args" {
+  assert_eq(parse_stage_arg(["prog"]), (false, None))
+  assert_eq(parse_stage_arg(["prog", "--help"]), (true, None))
+  assert_eq(parse_stage_arg(["prog", "-h"]), (true, None))
+  assert_eq(parse_stage_arg(["prog", "--stage", "out"]), (false, Some("out")))
+  assert_eq(parse_stage_arg(["prog", "--stage=out"]), (false, Some("out")))
+  let missing : Result[(Bool, String?), PackageError] = Ok(
+    parse_stage_arg(["prog", "--stage"]),
+  ) catch {
+    e => Err(e)
+  }
+  assert_true(missing is Err(_))
+  let unknown : Result[(Bool, String?), PackageError] = Ok(
+    parse_stage_arg(["prog", "--bogus"]),
+  ) catch {
+    e => Err(e)
+  }
+  assert_true(unknown is Err(_))
+}
+
+///|
+async test "stage skips ignored dirs, copies sources, and reads zip directory" {
+  let tmp = @fs.tmpdir(prefix="win32-pkg-test-")
+  defer (@fs.remove(tmp, recursive=true, allow_missing=true) catch { _ => () })
+  let src = (@path.Path(tmp) / @path.Path("src")).to_string()
+  let dst = (@path.Path(tmp) / @path.Path("dst")).to_string()
+  @fs.mkdir((@path.Path(src) / @path.Path("sub")).to_string(), recursive=true)
+  @fs.mkdir(
+    (@path.Path(src) / @path.Path("_build")).to_string(),
+    recursive=true,
+  )
+  @fs.mkdir(
+    (@path.Path(src) / @path.Path(".mooncakes")).to_string(),
+    recursive=true,
+  )
+  @fs.write_text(
+    (@path.Path(src) / @path.Path("moon.mod")).to_string(),
+    "name = \"test\"\n",
+    create_mode=CreateOrTruncate,
+  )
+  @fs.write_text(
+    (@path.Path(src) / @path.Path("sub") / @path.Path("a.mbt")).to_string(),
+    "let x = 1\n",
+    create_mode=CreateOrTruncate,
+  )
+  @fs.write_text(
+    (@path.Path(src) / @path.Path("_build") / @path.Path("ignored.txt")).to_string(),
+    "ignore",
+    create_mode=CreateOrTruncate,
+  )
+  @fs.write_text(
+    (@path.Path(src) / @path.Path(".mooncakes") / @path.Path("cached.txt")).to_string(),
+    "ignore",
+    create_mode=CreateOrTruncate,
+  )
+  let expected = stage(src, dst)
+  expected.sort()
+  assert_eq(expected, ["moon.mod", "sub/a.mbt"])
+  assert_false(@fs.exists((@path.Path(dst) / @path.Path("_build")).to_string()))
+  assert_eq(
+    @fs.read_text(
+      (@path.Path(dst) / @path.Path("sub") / @path.Path("a.mbt")).to_string(),
+    ),
+    "let x = 1\n",
+  )
+  let overwrite : Result[Array[String], PackageError] = Ok(stage(src, dst)) catch {
+    e => Err(e)
+  }
+  assert_true(overwrite is Err(_))
+  let archive = @zip.Archive()
+  archive.insert("moon.mod", b"name = \"test\"\n")
+  archive.insert("sub/a.mbt", b"let x = 1\n")
+  let zip_path = (@path.Path(tmp) / @path.Path("pkg.zip")).to_string()
+  @fs.write_binary(zip_path, @zip.write(archive), create_mode=CreateOrTruncate)
+  let (compressed, directory) = read_zip_directory(zip_path)
+  assert_true(compressed > 0L)
+  assert_eq(directory.entries().length(), 2)
+}

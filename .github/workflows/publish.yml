@@ -30,16 +30,13 @@ jobs:
       - uses: hustcer/setup-moonbit@develop
         with:
           version: nightly
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 22
       - run: moon version --all
       - run: moon update
       - name: Stage the independent bindings module
         if: inputs.module == 'win32api'
         run: |
           $stagedModule = Join-Path $env:RUNNER_TEMP 'win32api-release'
-          python tools/package_win32api.py --stage $stagedModule
+          moon run --target native tools/package_win32api.mbtx -- --stage $stagedModule
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           "MODULE_DIRECTORY=$stagedModule" >> $env:GITHUB_ENV
       - name: Check and test selected module
@@ -54,7 +51,7 @@ jobs:
       - name: Validate standalone parser distribution
         if: inputs.module == 'win32'
         run: |
-          python tools/check_parser_archive.py _build/publish/moonbit-community-win32-0.1.0.zip *> publish-archive-test.log
+          moon run --target native tools/check_parser_archive.mbtx -- _build/publish/moonbit-community-win32-0.1.0.zip *> publish-archive-test.log
           if ($LASTEXITCODE -ne 0) { Get-Content publish-archive-test.log -Tail 100; exit $LASTEXITCODE }
       - name: Validate registry acceptance and optionally publish
         env:

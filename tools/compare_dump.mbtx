@@ -457,24 +457,69 @@ async fn read_inventory_files(
 }
 
 ///|
-async fn find_repo_root() -> String raise CompareError {
-  let cwd = @env.current_dir().unwrap_or(".")
-  let candidates = [@path.Path(cwd), @path.Path(cwd) / @path.Path("..")]
-  for candidate in candidates {
-    let inventory = (candidate /
-    @path.Path("winmd") /
-    @path.Path("INVENTORY.json")).to_string()
-    let exists = @fs.exists(inventory) catch { _ => false }
-    if exists {
-      let resolved = @fs.realpath(candidate.to_string()) catch {
-        err => fail_compare("could not resolve repository root: \{err}")
+fn ancestor_dirs(start : @path.Path) -> Array[@path.Path] {
+  let dirs : Array[@path.Path] = []
+  let mut current = start
+  for ;; {
+    let text = current.to_string()
+    dirs.push(current)
+    let parent = current.dirname()
+    let parent_text = parent.to_string()
+    if parent_text.is_empty() || parent_text == text {
+      break
+    }
+    current = parent
+  }
+  dirs
+}
+
+///|
+async fn find_repo_root_from(
+  starts : Array[@path.Path],
+) -> String? raise CompareError {
+  let seen : @set.Set[String] = @set.Set([])
+  for start in starts {
+    for candidate in ancestor_dirs(start) {
+      let key = candidate.to_string()
+      if seen.contains(key) {
+        continue
       }
-      return resolved
+      seen.insert(key)
+      let inventory = (candidate /
+      @path.Path("winmd") /
+      @path.Path("INVENTORY.json")).to_string()
+      let exists = @fs.exists(inventory) catch { _ => false }
+      if exists {
+        let resolved = @fs.realpath(key) catch {
+          err => fail_compare("could not resolve repository root: \{err}")
+        }
+        return Some(resolved)
+      }
     }
   }
-  fail_compare(
-    "could not locate winmd/INVENTORY.json from current directory \{cwd}",
-  )
+  None
+}
+
+///|
+async fn find_repo_root() -> String raise CompareError {
+  let starts : Array[@path.Path] = []
+  let args = @env.args()
+  if !args.is_empty() && !args[0].is_empty() {
+    let exe_path = @path.Path(args[0]).resolve() catch {
+      _ => @path.Path(args[0])
+    }
+    starts.push(exe_path.dirname())
+  }
+  let cwd = @env.current_dir().unwrap_or(".")
+  let cwd_path = @path.Path(cwd).resolve() catch { _ => @path.Path(cwd) }
+  starts.push(cwd_path)
+  match find_repo_root_from(starts) {
+    Some(root) => root
+    None =>
+      fail_compare(
+        "could not locate winmd/INVENTORY.json from executable path or current directory \{cwd}",
+      )
+  }
 }
 
 ///|

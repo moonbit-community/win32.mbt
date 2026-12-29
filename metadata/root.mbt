@@ -23,7 +23,7 @@ pub(all) struct MetadataRoot {
 
 ///|
 fn stream_name(reader : Reader) -> String raise MetadataError {
-  let builder = StringBuilder(size_hint=16)
+  let builder = StringBuilder(capacity=16)
   let mut terminated = false
   for _ in 0..<32 {
     if reader.remaining() == 0 {
@@ -143,7 +143,7 @@ pub fn parse_metadata_root(
       "MD0310", "metadata_root", 16, "metadata version is not NUL terminated",
     )
   }
-  let version_builder = StringBuilder(size_hint=terminator)
+  let version_builder = StringBuilder(capacity=terminator)
   for index in 0..<terminator {
     version_builder.write_char(version_bytes[index].to_char())
   }

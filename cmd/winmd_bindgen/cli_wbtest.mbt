@@ -111,54 +111,40 @@ async fn write_cli_fixture(
 ///|
 async test "clean removes stale generated files without touching maintained sources" {
   let root = @fs.tmpdir(prefix="winmd-bindgen-clean-test")
-  try {
-    write_cli_fixture(root, "windows/stale.mbt", "stale\n")
-    write_cli_fixture(root, "runtime/core/types.mbt", "runtime\n")
-    write_cli_fixture(
-      root, "integration_tests/synchronization_test.mbt", "integration tests\n",
-    )
-    write_cli_fixture(
-      root, "runtime/orphan/pkg.generated.mbti", "orphan interface\n",
-    )
-    let current : @bindgen.GeneratedFile = {
-      relative_path: "windows/current.mbt",
-      content: "current\n",
-      kind: "facade-source",
-    }
-    let runtime_interface : @bindgen.GeneratedFile = {
-      relative_path: "runtime/core/pkg.generated.mbti",
-      content: "runtime interface\n",
-      kind: "interface",
-    }
-    let plan : @bindgen.GenerationPlan = {
-      files: [current, runtime_interface],
-    }
-    install_generation_plan(root, plan, true)
-    assert_eq(
-      @fs.read_file(path_join(root, current.relative_path)).text(),
-      current.content,
-    )
-    assert_true(!@fs.exists(path_join(root, "windows/stale.mbt")))
-    assert_true(
-      !@fs.exists(path_join(root, "runtime/orphan/pkg.generated.mbti")),
-    )
-    assert_eq(
-      @fs.read_file(path_join(root, "runtime/core/types.mbt")).text(),
-      "runtime\n",
-    )
-    assert_eq(
-      @fs.read_file(
-        path_join(root, "integration_tests/synchronization_test.mbt"),
-      ).text(),
-      "integration tests\n",
-    )
-  } catch {
-    error => {
-      @fs.rmdir(root, recursive=true) catch {
-        _ => ()
-      }
-      raise error
-    }
+  errdefer (@fs.rmdir(root, recursive=true) catch { _ => () })
+  write_cli_fixture(root, "windows/stale.mbt", "stale\n")
+  write_cli_fixture(root, "runtime/core/types.mbt", "runtime\n")
+  write_cli_fixture(
+    root, "integration_tests/synchronization_test.mbt", "integration tests\n",
+  )
+  write_cli_fixture(
+    root, "runtime/orphan/pkg.generated.mbti", "orphan interface\n",
+  )
+  let current : @bindgen.GeneratedFile = {
+    relative_path: "windows/current.mbt",
+    content: "current\n",
+    kind: "facade-source",
   }
+  let runtime_interface : @bindgen.GeneratedFile = {
+    relative_path: "runtime/core/pkg.generated.mbti",
+    content: "runtime interface\n",
+    kind: "interface",
+  }
+  let plan : @bindgen.GenerationPlan = { files: [current, runtime_interface], }
+  install_generation_plan(root, plan, true)
+  assert_eq(
+    @fs.read_file(path_join(root, current.relative_path)).text(),
+    current.content,
+  )
+  assert_true(!@fs.exists(path_join(root, "windows/stale.mbt")))
+  assert_true(!@fs.exists(path_join(root, "runtime/orphan/pkg.generated.mbti")))
+  assert_eq(
+    @fs.read_file(path_join(root, "runtime/core/types.mbt")).text(),
+    "runtime\n",
+  )
+  assert_eq(
+    @fs.read_file(path_join(root, "integration_tests/synchronization_test.mbt")).text(),
+    "integration tests\n",
+  )
   @fs.rmdir(root, recursive=true)
 }

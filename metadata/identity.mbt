@@ -30,7 +30,7 @@ pub(all) enum MetadataFileKind {
 ///|
 fn bytes_hex(bytes : Bytes) -> String {
   let alphabet = "0123456789abcdef"
-  let builder = StringBuilder(size_hint=bytes.length() * 2)
+  let builder = StringBuilder(capacity=bytes.length() * 2)
   for byte in bytes {
     builder.write_char(alphabet[(byte.to_int() >> 4) & 0x0f].to_char().unwrap())
     builder.write_char(alphabet[byte.to_int() & 0x0f].to_char().unwrap())

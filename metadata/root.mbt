@@ -1,10 +1,12 @@
 ///|
+#derive(Debug, Eq)
 pub(all) struct StreamHandle {
   name : String
   span : FileSpan
-} derive(Debug, Eq)
+}
 
 ///|
+#derive(Debug, Eq)
 pub(all) struct MetadataRoot {
   version : String
   flags : UInt16
@@ -17,7 +19,7 @@ pub(all) struct MetadataRoot {
   user_string_heap : StreamHandle?
   unknown_streams : Array[StreamHandle]
   bytes : Bytes
-} derive(Debug, Eq)
+}
 
 ///|
 fn stream_name(reader : Reader) -> String raise MetadataError {

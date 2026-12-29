@@ -1,4 +1,5 @@
 ///|
+#derive(Debug, Eq)
 pub(all) enum AttributeValueType {
   AttributeBooleanType
   AttributeCharType
@@ -17,9 +18,10 @@ pub(all) enum AttributeValueType {
   AttributeObjectType
   AttributeEnumType(TypeIdentity, PrimitiveType)
   AttributeSzArrayType(AttributeValueType)
-} derive(Debug, Eq)
+}
 
 ///|
+#derive(Debug, Eq)
 pub(all) enum AttributeValue {
   AttributeNullValue
   AttributeBooleanValue(Bool)
@@ -39,38 +41,42 @@ pub(all) enum AttributeValue {
   AttributeEnumValue(TypeIdentity, AttributeValue)
   AttributeArrayValue(Array[AttributeArgument])
   AttributeBoxedValue(AttributeArgument)
-} derive(Debug, Eq)
+}
 
 ///|
 /// Every value retains its exact byte span relative to the post-prolog payload.
+#derive(Debug, Eq)
 pub(all) struct AttributeArgument {
   declared_type : AttributeValueType
   value : AttributeValue
   raw_offset : Int32
   raw_bytes : Bytes
-} derive(Debug, Eq)
+}
 
 ///|
+#derive(Debug, Eq)
 pub(all) enum AttributeNamedKind {
   AttributeNamedField
   AttributeNamedProperty
-} derive(Debug, Eq)
+}
 
 ///|
+#derive(Debug, Eq)
 pub(all) struct AttributeNamedArgument {
   kind : AttributeNamedKind
   name : String
   argument : AttributeArgument
   raw_offset : Int32
   raw_bytes : Bytes
-} derive(Debug, Eq)
+}
 
 ///|
+#derive(Debug, Eq)
 pub(all) struct MaterializedCustomAttribute {
   resolved : ResolvedCustomAttribute
   fixed_arguments : Array[AttributeArgument]
   named_arguments : Array[AttributeNamedArgument]
-} derive(Debug, Eq)
+}
 
 ///|
 fn attribute_integral_primitive(value : PrimitiveType) -> Bool {

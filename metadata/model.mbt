@@ -1,26 +1,30 @@
 ///|
+#derive(Debug, Eq)
 pub(all) struct SourceToken {
   source_file : String
   source_sha256 : String
   table : TableKind
   rid : Int32
-} derive(Debug, Eq)
+}
 
 ///|
+#derive(Debug, Eq)
 pub(all) enum TypeLayoutKind {
   AutoLayout
   SequentialLayout
   ExplicitLayout
-} derive(Debug, Eq)
+}
 
 ///|
+#derive(Debug, Eq)
 pub(all) struct TypeLayout {
   kind : TypeLayoutKind
   packing_size : Int32?
   class_size : UInt32?
-} derive(Debug, Eq)
+}
 
 ///|
+#derive(Debug, Eq)
 pub(all) struct MetadataField {
   source : SourceToken
   name : String
@@ -32,9 +36,10 @@ pub(all) struct MetadataField {
   rva : UInt32?
   custom_attributes : Array[RawCustomAttributeAssociation]
   projection_eligible : Bool
-} derive(Debug, Eq)
+}
 
 ///|
+#derive(Debug, Eq)
 pub(all) struct MetadataMethod {
   source : SourceToken
   name : String
@@ -47,17 +52,19 @@ pub(all) struct MetadataMethod {
   custom_attributes : Array[RawCustomAttributeAssociation]
   semantic_associations : Array[MethodSemanticAssociation]
   projection_eligible : Bool
-} derive(Debug, Eq)
+}
 
 ///|
 /// InterfaceImpl rows are first-class owners of Default/availability attributes.
+#derive(Debug, Eq)
 pub(all) struct MetadataInterfaceImplementation {
   source : SourceToken
   interface_type : DecodedIndex
   custom_attributes : Array[RawCustomAttributeAssociation]
-} derive(Debug, Eq)
+}
 
 ///|
+#derive(Debug, Eq)
 pub(all) struct MetadataType {
   source : SourceToken
   identity : TypeIdentity
@@ -73,16 +80,18 @@ pub(all) struct MetadataType {
   method_implementations : Array[MetadataMethodImplementation]
   custom_attributes : Array[RawCustomAttributeAssociation]
   projection_eligible : Bool
-} derive(Debug, Eq)
+}
 
 ///|
+#derive(Debug, Eq)
 pub(all) struct MetadataNamespace {
   name : String
   type_indexes : Array[Int32]
-} derive(Debug, Eq)
+}
 
 ///|
 /// One-file high-level model; global resolution combines multiple models later.
+#derive(Debug, Eq)
 pub(all) struct MetadataModel {
   source_file : String
   source_sha256 : String
@@ -98,7 +107,7 @@ pub(all) struct MetadataModel {
   tables : Tables
   heaps : MetadataHeaps
   associations : AssociationIndex
-} derive(Debug, Eq)
+}
 
 ///|
 fn source_token(

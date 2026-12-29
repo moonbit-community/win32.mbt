@@ -1,40 +1,45 @@
 ///|
+#derive(Debug, Eq)
 pub(all) struct RawConstantAssociation {
   row_rid : Int32
   owner : DecodedIndex
   element_type : Int32
   value : ConstantValue
-} derive(Debug, Eq)
+}
 
 ///|
+#derive(Debug, Eq)
 pub(all) struct RawCustomAttributeAssociation {
   row_rid : Int32
   owner : DecodedIndex
   constructor_token : DecodedIndex
   value : RawCustomAttribute
-} derive(Debug, Eq)
+}
 
 ///|
+#derive(Debug, Eq)
 pub(all) struct RawSecurityAssociation {
   row_rid : Int32
   owner : DecodedIndex
   action : UInt32
   permission_set : Bytes
-} derive(Debug, Eq)
+}
 
 ///|
+#derive(Debug, Eq)
 pub(all) enum RawAssociation {
   ConstantAssociation(RawConstantAssociation)
   CustomAttributeAssociation(RawCustomAttributeAssociation)
   MarshalAssociation(RawFieldMarshal)
   SecurityAssociation(RawSecurityAssociation)
-} derive(Debug, Eq)
+}
 
 ///|
 /// Entries are sorted explicitly; queries never depend on hash/table row order.
+#derive(Debug, Eq)
 pub(all) struct AssociationIndex {
   entries : Array[RawAssociation]
-} derive(Debug, Eq)
+}
 
 ///|
 fn RawAssociation::owner(self : RawAssociation) -> DecodedIndex {

@@ -1,32 +1,37 @@
 ///|
+#derive(Debug, Eq)
 pub(all) struct StringHeap {
   bytes : Bytes
-} derive(Debug, Eq)
+}
 
 ///|
+#derive(Debug, Eq)
 pub(all) struct BlobHeap {
   bytes : Bytes
   limits : ParserLimits
-} derive(Debug, Eq)
+}
 
 ///|
+#derive(Debug, Eq)
 pub(all) struct GuidHeap {
   bytes : Bytes
-} derive(Debug, Eq)
+}
 
 ///|
+#derive(Debug, Eq)
 pub(all) struct UserStringHeap {
   bytes : Bytes
   limits : ParserLimits
-} derive(Debug, Eq)
+}
 
 ///|
+#derive(Debug, Eq)
 pub(all) struct MetadataHeaps {
   strings : StringHeap?
   blobs : BlobHeap?
   guids : GuidHeap?
   user_strings : UserStringHeap?
-} derive(Debug, Eq)
+}
 
 ///|
 fn stream_bytes(root : MetadataRoot, handle : StreamHandle) -> Bytes {

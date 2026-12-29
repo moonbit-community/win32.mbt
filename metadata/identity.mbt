@@ -1,5 +1,6 @@
 ///|
 /// Complete CLI assembly identity; public-key/token bytes remain exact.
+#derive(Debug, Eq)
 pub(all) struct AssemblyIdentity {
   name : String
   major : Int32
@@ -9,20 +10,22 @@ pub(all) struct AssemblyIdentity {
   culture : String
   public_key_or_token : Bytes
   flags : UInt32
-} derive(Debug, Eq)
+}
 
 ///|
 /// CLI identities are assembly-qualified; WinRT identities intentionally are not.
+#derive(Debug, Eq)
 pub(all) enum TypeIdentity {
   CliTypeIdentity(AssemblyIdentity, String, String, TypeIdentity?, Int32)
   WinRtTypeIdentity(String, String, TypeIdentity?, Int32)
-} derive(Debug, Eq)
+}
 
 ///|
+#derive(Debug, Eq)
 pub(all) enum MetadataFileKind {
   CliWin32Metadata
   WinRtMetadata
-} derive(Debug, Eq)
+}
 
 ///|
 fn bytes_hex(bytes : Bytes) -> String {

@@ -1,4 +1,5 @@
 ///|
+#derive(Debug, Eq)
 pub(all) enum PrimitiveType {
   VoidType
   BooleanType
@@ -18,16 +19,18 @@ pub(all) enum PrimitiveType {
   NativeIntType
   NativeUIntType
   ObjectType
-} derive(Debug, Eq)
+}
 
 ///|
+#derive(Debug, Eq)
 pub(all) struct ArrayShape {
   rank : Int32
   sizes : Array[Int32]
   lower_bounds : Array[Int32]
-} derive(Debug, Eq)
+}
 
 ///|
+#derive(Debug, Eq)
 pub(all) enum TypeSignature {
   Primitive(PrimitiveType)
   Pointer(TypeSignature)
@@ -43,9 +46,10 @@ pub(all) enum TypeSignature {
   RequiredModifier(DecodedIndex, TypeSignature)
   OptionalModifier(DecodedIndex, TypeSignature)
   Pinned(TypeSignature)
-} derive(Debug, Eq)
+}
 
 ///|
+#derive(Debug, Eq)
 pub(all) enum CallingConvention {
   DefaultCall
   CCall
@@ -54,9 +58,10 @@ pub(all) enum CallingConvention {
   FastCall
   VarArgCall
   PropertyCall
-} derive(Debug, Eq)
+}
 
 ///|
+#derive(Debug, Eq)
 pub(all) struct MethodSignature {
   calling_convention : CallingConvention
   has_this : Bool
@@ -66,41 +71,46 @@ pub(all) struct MethodSignature {
   return_type : TypeSignature
   parameters : Array[TypeSignature]
   sentinel_index : Int32?
-} derive(Debug, Eq)
+}
 
 ///|
+#derive(Debug, Eq)
 pub(all) struct PropertySignature {
   has_this : Bool
   parameter_count : Int32
   property_type : TypeSignature
   parameters : Array[TypeSignature]
-} derive(Debug, Eq)
+}
 
 ///|
+#derive(Debug, Eq)
 pub(all) struct MethodSpecSignature {
   arguments : Array[TypeSignature]
-} derive(Debug, Eq)
+}
 
 ///|
 /// Concrete substitutions for type-level VAR and method-level MVAR scopes.
+#derive(Debug, Eq)
 pub(all) struct GenericEnvironment {
   type_arguments : Array[TypeSignature]
   method_arguments : Array[TypeSignature]
-} derive(Debug, Eq)
+}
 
 ///|
+#derive(Debug, Eq)
 pub(all) enum ModifierProjection {
   KnownAbiModifier
   UnknownRequiredRawOnly
   UnknownOptionalPreserved
-} derive(Debug, Eq)
+}
 
 ///|
+#derive(Debug, Eq)
 pub(all) enum SignatureProjection {
   DirectSignature
   VariadicRawOnly
   RequiredModifierRawOnly
-} derive(Debug, Eq)
+}
 
 ///|
 fn compressed_count(

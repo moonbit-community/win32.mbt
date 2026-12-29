@@ -1,4 +1,4 @@
-// Generated using `moon info`, DON'T EDIT IT
+// Generated file, DON'T EDIT IT
 package "moonbit-community/win32/bindgen"
 
 import {
@@ -70,11 +70,13 @@ pub fn strongly_connected_components(ArrayView[String], ArrayView[PackageEdge]) 
 pub fn validate_profile_name(String) -> BindgenProfile raise BindgenError
 
 // Errors
+#derive(Eq, @debug.Debug)
 pub(all) suberror BindgenError {
   BindgenError(String)
-} derive(Eq, @debug.Debug)
+}
 
 // Types and methods
+#derive(Compare, Eq, @debug.Debug)
 pub(all) enum AbiScalar {
   AbiI8
   AbiU8
@@ -89,8 +91,9 @@ pub(all) enum AbiScalar {
   AbiBool32
   AbiChar16
   AbiHResult
-} derive(Compare, Eq, @debug.Debug)
+}
 
+#derive(Eq, @debug.Debug)
 pub(all) enum AggregateFieldAdaptation {
   AggregateScalarField
   AggregateEnumField(@metadata.TypeIdentity)
@@ -102,8 +105,9 @@ pub(all) enum AggregateFieldAdaptation {
   AggregateCallbackField(@metadata.CallingConvention, String?, Array[ExactAbiType], ExactAbiType)
   AggregateRawPointerField
   AggregateOpaqueField(String)
-} derive(Eq, @debug.Debug)
+}
 
+#derive(Eq, @debug.Debug)
 pub(all) struct AggregateFieldLayout {
   metadata_name : String
   offset : Int32
@@ -113,8 +117,9 @@ pub(all) struct AggregateFieldLayout {
   semantic_type : @metadata.TypeSignature
   adaptation : AggregateFieldAdaptation
   initialize_with_aggregate_size : Bool
-} derive(Eq, @debug.Debug)
+}
 
+#derive(Eq, @debug.Debug)
 pub(all) struct AggregateLayout {
   identity : @metadata.TypeIdentity
   size : Int32
@@ -122,16 +127,18 @@ pub(all) struct AggregateLayout {
   packing : Int32
   explicit_layout : Bool
   fields : Array[AggregateFieldLayout]
-} derive(Eq, @debug.Debug)
+}
 
+#derive(Eq, @debug.Debug)
 pub(all) struct BindgenIndex {
   items : Array[IndexedItem]
   dependencies : Array[DependencyEdge]
   namespace_nodes : Array[String]
   namespace_edges : Array[PackageEdge]
   profile_exclusions : Map[String, String]
-} derive(Eq, @debug.Debug)
+}
 
+#derive(Compare, Eq, @debug.Debug)
 pub(all) enum BindgenItemKind {
   Win32ConstantItem
   Win32TypeItem
@@ -145,46 +152,53 @@ pub(all) enum BindgenItemKind {
   PropertyItem
   EventItem
   DependencyOnlyTypeItem
-} derive(Compare, Eq, @debug.Debug)
+}
 pub fn BindgenItemKind::stable_name(Self) -> String
 
+#derive(Compare, Eq, @debug.Debug)
 pub(all) enum BindgenProfile {
   X64Desktop
-} derive(Compare, Eq, @debug.Debug)
+}
 pub fn BindgenProfile::stable_name(Self) -> String
 
+#derive(Eq, @debug.Debug)
 pub(all) struct BindingsModuleConfig {
   name : String
   source_root : String
-} derive(Eq, @debug.Debug)
+}
 
+#derive(Compare, Eq, @debug.Debug)
 pub(all) enum CallbackLifetime {
   CallbackCallScoped
   CallbackRegistrationScoped
   CallbackObjectScoped
   CallbackLifetimeUnknown
-} derive(Compare, Eq, @debug.Debug)
+}
 
+#derive(Compare, Eq, @debug.Debug)
 pub(all) enum CallbackThreading {
   CallbackSynchronous
   CallbackApartmentThread
   CallbackRuntimeThread
   CallbackArbitraryNativeThread
   CallbackThreadingUnknown
-} derive(Compare, Eq, @debug.Debug)
+}
 
+#derive(Eq, @debug.Debug)
 pub(all) struct DependencyClosure {
   keys : Array[String]
   predecessor_edges : Map[String, DependencyEdge]
-} derive(Eq, @debug.Debug)
+}
 
+#derive(Eq, @debug.Debug)
 pub(all) struct DependencyEdge {
   from_key : String
   to_key : String
   kind : DependencyKind
   detail : String
-} derive(Eq, @debug.Debug)
+}
 
+#derive(Compare, Eq, @debug.Debug)
 pub(all) enum DependencyKind {
   FieldTypeDependency
   ParameterTypeDependency
@@ -197,9 +211,10 @@ pub(all) enum DependencyKind {
   OwnerTypeDependency
   RuntimeHelperDependency
   LayoutDependency
-} derive(Compare, Eq, @debug.Debug)
+}
 pub fn DependencyKind::stable_name(Self) -> String
 
+#derive(Eq, @debug.Debug)
 pub(all) enum ExactAbiType {
   AbiVoid
   AbiScalarType(AbiScalar)
@@ -214,8 +229,9 @@ pub(all) enum ExactAbiType {
   AbiPString
   AbiPWString
   AbiUnknown(String)
-} derive(Eq, @debug.Debug)
+}
 
+#derive(Compare, Eq, @debug.Debug)
 pub(all) enum FailureStrategy {
   FailureNever
   FailureHResult
@@ -226,8 +242,9 @@ pub(all) enum FailureStrategy {
   FailureMinusOneWithLastError
   FailureGetMessage
   FailureBooleanResult
-} derive(Compare, Eq, @debug.Debug)
+}
 
+#derive(Compare, Eq, @debug.Debug)
 pub(all) enum FfiCarrier {
   CarrierUnit
   CarrierInt
@@ -244,18 +261,21 @@ pub(all) enum FfiCarrier {
   CarrierBorrowedRefUInt
   CarrierBorrowedRefInt64
   CarrierBorrowedRefUInt64
-} derive(Compare, Eq, @debug.Debug)
+}
 
+#derive(Eq, @debug.Debug)
 pub(all) struct GeneratedFile {
   relative_path : String
   content : String
   kind : String
-} derive(Eq, @debug.Debug)
+}
 
+#derive(Eq, @debug.Debug)
 pub(all) struct GenerationPlan {
   files : Array[GeneratedFile]
-} derive(Eq, @debug.Debug)
+}
 
+#derive(Eq, @debug.Debug)
 pub(all) struct IndexedItem {
   identity : ItemIdentity
   public_scope : PublicApiScope
@@ -268,8 +288,9 @@ pub(all) struct IndexedItem {
   type_identity : @metadata.TypeIdentity
   type_category : @metadata.MetadataTypeCategory
   projection_eligible : Bool
-} derive(Eq, @debug.Debug)
+}
 
+#derive(Eq, @debug.Debug)
 pub(all) enum IndexedLocation {
   IndexedType(Int32, Int32)
   IndexedField(Int32, Int32, Int32)
@@ -279,14 +300,16 @@ pub(all) enum IndexedLocation {
   IndexedRuntimeClassMethod(Int32, Int32, Int32, String?)
   IndexedRuntimeClassInstanceMethod(Int32, Int32)
   IndexedRuntimeHelper(String)
-} derive(Eq, @debug.Debug)
+}
 
+#derive(Eq, @debug.Debug)
 pub(all) struct InventoryInput {
   filename : String
   sha256 : String
   file_kind : @metadata.MetadataFileKind
-} derive(Eq, @debug.Debug)
+}
 
+#derive(Eq, @debug.Debug)
 pub(all) struct ItemIdentity {
   canonical_key : String
   namespace_name : String
@@ -296,16 +319,18 @@ pub(all) struct ItemIdentity {
   source_file : String
   source_table : String
   source_rid : Int32
-} derive(Eq, @debug.Debug)
+}
 pub fn ItemIdentity::display_name(Self) -> String
 
+#derive(Eq, @debug.Debug)
 pub(all) struct LoweredParameter {
   name : String
   abi_type : ExactAbiType
   carrier : FfiCarrier
   ownership : Ownership
-} derive(Eq, @debug.Debug)
+}
 
+#derive(Eq, @debug.Debug)
 pub(all) struct LoweredSignature {
   parameters : Array[LoweredParameter]
   return_abi : ExactAbiType
@@ -315,38 +340,44 @@ pub(all) struct LoweredSignature {
   is_winrt_abi : Bool
   logical_return_abi : ExactAbiType?
   consumer_hidden_parameters : Int32
-} derive(Eq, @debug.Debug)
+}
 
+#derive(Eq, @debug.Debug)
 pub(all) struct OwnerComponent {
   members : Array[String]
   owner_package : String
   digest : String
-} derive(Eq, @debug.Debug)
+}
 
+#derive(Eq, @debug.Debug)
 pub(all) enum Ownership {
   BorrowedOwnership
   TransferredOwnership
   CallerReleasedOwnership(String)
   CalleeOwnedOwnership
   OwnershipUnknown
-} derive(Eq, @debug.Debug)
+}
 
+#derive(Eq, @debug.Debug)
 pub(all) struct PackageEdge {
   from_package : String
   to_package : String
-} derive(Eq, @debug.Debug)
+}
 
+#derive(Eq, @debug.Debug)
 pub(all) struct ProfileDecision {
   included : Bool
   policy_id : String
   reason : String?
-} derive(Eq, @debug.Debug)
+}
 
+#derive(Eq, @debug.Debug)
 pub(all) struct ProfileSelection {
   universe : @metadata.ResolvedUniverse
   exclusions : Map[String, String]
-} derive(Eq, @debug.Debug)
+}
 
+#derive(Eq, @debug.Debug)
 pub(all) struct ProjectedItem {
   identity : ItemIdentity
   type_identity : @metadata.TypeIdentity
@@ -362,29 +393,33 @@ pub(all) struct ProjectedItem {
   public_package : String?
   public_name : String?
   owner_package : String?
-} derive(Eq, @debug.Debug)
+}
 
+#derive(Eq, @debug.Debug)
 pub(all) enum ProjectionStatus {
   EmittedRaw
   EmittedRawAndConsumer
   ProfileExcluded(String, Array[DependencyEdge])
   NonCallable(String)
   ProjectionError(String)
-} derive(Eq, @debug.Debug)
+}
 pub fn ProjectionStatus::stable_name(Self) -> String
 
+#derive(Eq, @debug.Debug)
 pub(all) enum PublicApiScope {
   PackageApiScope
   TypeApiScope(@metadata.TypeIdentity)
   InternalApiScope
-} derive(Eq, @debug.Debug)
+}
 
+#derive(Eq, @debug.Debug)
 pub(all) struct SafeArrayLengthBinding {
   length_parameter_index : Int32
   includes_nul : Bool
   code_units : Bool
-} derive(Eq, @debug.Debug)
+}
 
+#derive(Eq, @debug.Debug)
 pub(all) struct SafeCallbackType {
   delegate_name : String
   calling_convention : @metadata.CallingConvention
@@ -392,8 +427,9 @@ pub(all) struct SafeCallbackType {
   return_type : ExactAbiType
   threading : CallbackThreading
   lifetime : CallbackLifetime
-} derive(Eq, @debug.Debug)
+}
 
+#derive(Eq, @debug.Debug)
 pub(all) struct SafeParameter {
   name : String
   raw_parameter_index : Int32
@@ -402,21 +438,24 @@ pub(all) struct SafeParameter {
   direction : @metadata.ParameterDirection
   length_binding : SafeArrayLengthBinding?
   keepalive : Bool
-} derive(Eq, @debug.Debug)
+}
 
+#derive(Eq, @debug.Debug)
 pub(all) enum SafeReturnProjection {
   SafeDirectReturn(SafeValueType)
   SafeBooleanReturn
   SafeVoidReturn
-} derive(Eq, @debug.Debug)
+}
 
+#derive(Eq, @debug.Debug)
 pub(all) struct SafeSignature {
   parameters : Array[SafeParameter]
   return_projection : SafeReturnProjection
   failure_strategy : FailureStrategy
   capture_last_error : Bool
-} derive(Eq, @debug.Debug)
+}
 
+#derive(Eq, @debug.Debug)
 pub(all) enum SafeValueType {
   SafeUnit
   SafeScalar(AbiScalar)
@@ -430,26 +469,29 @@ pub(all) enum SafeValueType {
   SafeEnum(@metadata.TypeIdentity, AbiScalar)
   SafeScalarRef(AbiScalar)
   SafeCallback(SafeCallbackType)
-} derive(Eq, @debug.Debug)
+}
 
+#derive(Eq, @debug.Debug)
 pub(all) struct Selector {
   kind : SelectorKind
   value : String
   original : String
-} derive(Eq, @debug.Debug)
+}
 
+#derive(Compare, Eq, @debug.Debug)
 pub(all) enum SelectorKind {
   SelectAll
   SelectNamespace
   SelectExact
   SelectPrefix
   SelectAuto
-} derive(Compare, Eq, @debug.Debug)
+}
 
+#derive(Eq, @debug.Debug)
 pub(all) struct SurfaceAbiMapping {
   surface_member_key : String
   abi_target_key : String
-} derive(Eq, @debug.Debug)
+}
 
 // Type aliases
 

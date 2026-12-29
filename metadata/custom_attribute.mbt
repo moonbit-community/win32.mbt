@@ -1,7 +1,8 @@
 ///|
+#derive(Debug, Eq)
 pub(all) struct RawCustomAttribute {
   payload : Bytes
-} derive(Debug, Eq)
+}
 
 ///|
 /// Phase 1.3 validates only bounds/prolog and preserves every post-prolog byte.

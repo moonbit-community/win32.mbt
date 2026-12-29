@@ -1,4 +1,5 @@
 ///|
+#derive(Debug, Eq)
 pub(all) struct ResolvedAttributeConstructor {
   declaring_type : TypeIdentity
   name : String
@@ -7,16 +8,17 @@ pub(all) struct ResolvedAttributeConstructor {
   model_index : Int32
   token : DecodedIndex
   source : SourceToken
-} derive(Debug, Eq)
+}
 
 ///|
 /// Constructor identity and raw payload are joined only after global resolution.
+#derive(Debug, Eq)
 pub(all) struct ResolvedCustomAttribute {
   source : SourceToken
   owner : DecodedIndex
   ctor : ResolvedAttributeConstructor
   raw : RawCustomAttribute
-} derive(Debug, Eq)
+}
 
 ///|
 fn validate_attribute_constructor_shape(

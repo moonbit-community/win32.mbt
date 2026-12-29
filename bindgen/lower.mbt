@@ -1495,7 +1495,7 @@ pub fn lower_projected_items(
         class_index,
         variant_index,
         factory_index,
-        target_method_key
+        target_method_key,
       ) =>
         match target_method_key {
           None =>
@@ -1510,7 +1510,7 @@ pub fn lower_projected_items(
                 {
                   location: IndexedMethod(model_index, type_index, method_index),
                   ..
-                }
+                },
               ) else {
               output[item_index] = {
                 ..projected_item,
@@ -1584,7 +1584,7 @@ pub fn lower_projected_items(
             {
               location: IndexedMethod(model_index, type_index, method_index),
               ..
-            }
+            },
           ) else {
           output[item_index] = {
             ..projected_item,

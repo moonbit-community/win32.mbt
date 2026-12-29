@@ -10,12 +10,13 @@ let usage : String =
   #|
 
 ///|
+#derive(Eq)
 priv enum OutputMode {
   Generate
   Clean
   Check
   DryRun
-} derive(Eq)
+}
 
 ///|
 priv struct DirectInput {

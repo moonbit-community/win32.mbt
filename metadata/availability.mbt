@@ -1,4 +1,5 @@
 ///|
+#derive(Debug, Eq, Compare)
 pub(all) enum AvailabilityConstraintKind {
   VersionAvailability
   ContractVersionAvailability
@@ -10,10 +11,11 @@ pub(all) enum AvailabilityConstraintKind {
   ActivatableAvailability
   StaticFactoryAvailability
   ComposableFactoryAvailability
-} derive(Debug, Eq, Compare)
+}
 
 ///|
 /// Constraints retain their originating attribute rather than collapsing to one max.
+#derive(Debug, Eq)
 pub(all) struct AvailabilityConstraint {
   kind : AvailabilityConstraintKind
   contract : TypeIdentity?
@@ -21,13 +23,14 @@ pub(all) struct AvailabilityConstraint {
   text : String?
   source : SourceToken
   owner : DecodedIndex
-} derive(Debug, Eq)
+}
 
 ///|
+#derive(Debug, Eq)
 pub(all) struct EffectiveAvailability {
   direct : Array[AvailabilityConstraint]
   inherited : Array[AvailabilityConstraint]
-} derive(Debug, Eq)
+}
 
 ///|
 fn semantic_unsigned_u32(value : AttributeSemanticInteger) -> UInt32? {

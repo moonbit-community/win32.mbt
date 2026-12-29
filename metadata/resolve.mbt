@@ -1,4 +1,5 @@
 ///|
+#derive(Debug, Eq)
 pub(all) struct ResolvedTypeEntry {
   identity : TypeIdentity
   stable_key : String
@@ -8,9 +9,10 @@ pub(all) struct ResolvedTypeEntry {
   profile_variants : Bool
   name_ambiguous : Bool
   provenance : Array[SourceToken]
-} derive(Debug, Eq)
+}
 
 ///|
+#derive(Debug, Eq)
 pub(all) struct UnresolvedReference {
   source_file : String
   source_table : TableKind
@@ -19,22 +21,25 @@ pub(all) struct UnresolvedReference {
   reference_chain : Array[String]
   message : String
   disposition : UnresolvedDisposition
-} derive(Debug, Eq)
+}
 
 ///|
+#derive(Debug, Eq)
 pub(all) enum UnresolvedDisposition {
   BlockingUnresolved
   RawOnlyUnresolved
-} derive(Debug, Eq)
+}
 
 ///|
+#derive(Debug, Eq)
 pub(all) enum ResolvedTypeReference {
   ResolvedNamedType(TypeIdentity)
   ResolvedTypeSpecification(TypeSignature)
-} derive(Debug, Eq)
+}
 
 ///|
 /// Global universe uses identity order; provenance never participates in identity.
+#derive(Debug, Eq)
 pub(all) struct ResolvedUniverse {
   models : Array[MetadataModel]
   types : Array[ResolvedTypeEntry]
@@ -47,7 +52,7 @@ pub(all) struct ResolvedUniverse {
   exported_type_identities : Array[Array[TypeIdentity?]]
   method_specifications : Array[Array[ResolvedMethodSpecification?]]
   unresolved : Array[UnresolvedReference]
-} derive(Debug, Eq)
+}
 
 ///|
 fn token_shape_key(
@@ -1134,7 +1139,7 @@ fn unique_cli_identity_by_name(
         candidate_namespace,
         candidate_name,
         None,
-        candidate_arity
+        candidate_arity,
       ) =>
         if candidate_namespace == namespace_name &&
           candidate_name == metadata_name &&
@@ -1314,7 +1319,7 @@ fn resolve_exported_type_inner(
               candidate_namespace,
               candidate_name,
               None,
-              candidate_arity
+              candidate_arity,
             ) =>
               concrete_type_identity(
                 entries,
@@ -1514,7 +1519,7 @@ fn resolve_type_ref_inner(
             external_namespace,
             external_name,
             external_owner,
-            external_arity
+            external_arity,
           ) => {
             let winrt_candidate = WinRtTypeIdentity(
               external_namespace, external_name, external_owner, external_arity,

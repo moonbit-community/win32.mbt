@@ -1,29 +1,33 @@
 ///|
+#derive(Debug, Eq)
 pub(all) enum PInvokeCharSet {
   CharSetNotSpecified
   CharSetAnsi
   CharSetUnicode
   CharSetAuto
-} derive(Debug, Eq)
+}
 
 ///|
+#derive(Debug, Eq)
 pub(all) enum PInvokeCallingConvention {
   CallPlatformApi
   CallCDecl
   CallStdCall
   CallThisCall
   CallFastCall
-} derive(Debug, Eq)
+}
 
 ///|
+#derive(Debug, Eq)
 pub(all) enum PInvokeSwitch {
   UseAssemblyDefault
   SwitchEnabled
   SwitchDisabled
-} derive(Debug, Eq)
+}
 
 ///|
 /// Fully resolved ECMA-335 ImplMap semantics for one MethodDef.
+#derive(Debug, Eq)
 pub(all) struct PInvokeInfo {
   method_rid : Int32
   impl_map_rid : Int32
@@ -36,7 +40,7 @@ pub(all) struct PInvokeInfo {
   best_fit : PInvokeSwitch
   throw_on_unmappable : PInvokeSwitch
   raw_mapping_flags : UInt32
-} derive(Debug, Eq)
+}
 
 ///|
 fn decode_mapping_flags(

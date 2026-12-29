@@ -1,4 +1,5 @@
 ///|
+#derive(Debug, Eq)
 pub(all) struct TypeAttributes {
   raw : UInt32
   visibility : Int32
@@ -9,9 +10,10 @@ pub(all) struct TypeAttributes {
   is_special_name : Bool
   is_runtime_special_name : Bool
   is_windows_runtime : Bool
-} derive(Debug, Eq)
+}
 
 ///|
+#derive(Debug, Eq)
 pub(all) struct FieldAttributes {
   raw : UInt32
   visibility : Int32
@@ -23,9 +25,10 @@ pub(all) struct FieldAttributes {
   has_default : Bool
   has_marshal : Bool
   pinvoke_impl : Bool
-} derive(Debug, Eq)
+}
 
 ///|
+#derive(Debug, Eq)
 pub(all) struct MethodAttributes {
   raw : UInt32
   visibility : Int32
@@ -37,9 +40,10 @@ pub(all) struct MethodAttributes {
   is_special_name : Bool
   is_runtime_special_name : Bool
   pinvoke_impl : Bool
-} derive(Debug, Eq)
+}
 
 ///|
+#derive(Debug, Eq)
 pub(all) struct MethodImplAttributes {
   raw : UInt32
   code_type : Int32
@@ -49,9 +53,10 @@ pub(all) struct MethodImplAttributes {
   synchronized : Bool
   no_inlining : Bool
   no_optimization : Bool
-} derive(Debug, Eq)
+}
 
 ///|
+#derive(Debug, Eq)
 pub(all) struct ParamAttributes {
   raw : UInt32
   is_in : Bool
@@ -59,39 +64,43 @@ pub(all) struct ParamAttributes {
   is_optional : Bool
   has_default : Bool
   has_marshal : Bool
-} derive(Debug, Eq)
+}
 
 ///|
+#derive(Debug, Eq)
 pub(all) struct PropertyAttributes {
   raw : UInt32
   is_special_name : Bool
   is_runtime_special_name : Bool
   has_default : Bool
-} derive(Debug, Eq)
+}
 
 ///|
+#derive(Debug, Eq)
 pub(all) struct EventAttributes {
   raw : UInt32
   is_special_name : Bool
   is_runtime_special_name : Bool
-} derive(Debug, Eq)
+}
 
 ///|
+#derive(Debug, Eq)
 pub(all) struct GenericParamAttributes {
   raw : UInt32
   variance : Int32
   reference_type_constraint : Bool
   value_type_constraint : Bool
   default_constructor_constraint : Bool
-} derive(Debug, Eq)
+}
 
 ///|
 /// Param flags and the row's semantic Sequence are decoded together when needed.
+#derive(Debug, Eq)
 pub(all) struct ParamMetadata {
   attributes : ParamAttributes
   sequence : Int32
   is_return : Bool
-} derive(Debug, Eq)
+}
 
 ///|
 pub fn decode_type_attributes(raw : UInt32) -> TypeAttributes {

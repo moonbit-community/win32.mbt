@@ -1,4 +1,5 @@
 ///|
+#derive(Debug, Eq, Compare)
 pub(all) enum MethodSemanticRole {
   SetterSemantic
   GetterSemantic
@@ -6,18 +7,20 @@ pub(all) enum MethodSemanticRole {
   AddOnSemantic
   RemoveOnSemantic
   FireSemantic
-} derive(Debug, Eq, Compare)
+}
 
 ///|
 /// Exact MethodSemantics row retained on both the accessor and association.
+#derive(Debug, Eq)
 pub(all) struct MethodSemanticAssociation {
   source : SourceToken
   role : MethodSemanticRole
   method_rid : Int32
   association : DecodedIndex
-} derive(Debug, Eq)
+}
 
 ///|
+#derive(Debug, Eq)
 pub(all) struct MetadataProperty {
   source : SourceToken
   name : String
@@ -27,9 +30,10 @@ pub(all) struct MetadataProperty {
   custom_attributes : Array[RawCustomAttributeAssociation]
   accessors : Array[MethodSemanticAssociation]
   projection_eligible : Bool
-} derive(Debug, Eq)
+}
 
 ///|
+#derive(Debug, Eq)
 pub(all) struct MetadataEvent {
   source : SourceToken
   name : String
@@ -38,25 +42,27 @@ pub(all) struct MetadataEvent {
   custom_attributes : Array[RawCustomAttributeAssociation]
   accessors : Array[MethodSemanticAssociation]
   projection_eligible : Bool
-} derive(Debug, Eq)
+}
 
 ///|
 /// Raw MethodImpl tokens remain lossless until the global member resolver runs.
+#derive(Debug, Eq)
 pub(all) struct MetadataMethodImplementation {
   source : SourceToken
   class_rid : Int32
   body : DecodedIndex
   declaration : DecodedIndex
-} derive(Debug, Eq)
+}
 
 ///|
 /// Internal per-TypeDef/per-MethodDef attachment arrays.
+#derive(Debug, Eq)
 pub(all) struct MethodSemanticsModel {
   properties_by_type : Array[Array[MetadataProperty]]
   events_by_type : Array[Array[MetadataEvent]]
   implementations_by_type : Array[Array[MetadataMethodImplementation]]
   semantics_by_method : Array[Array[MethodSemanticAssociation]]
-} derive(Debug, Eq)
+}
 
 ///|
 fn semantics_source(
@@ -479,12 +485,13 @@ pub fn build_method_semantics_model(
 }
 
 ///|
+#derive(Debug, Eq)
 pub(all) struct ResolvedMethodImplementation {
   source : SourceToken
   class_identity : TypeIdentity
   body : ResolvedMember
   declaration : ResolvedMember
-} derive(Debug, Eq)
+}
 
 ///|
 fn resolved_method_key(value : ResolvedMember) -> String {

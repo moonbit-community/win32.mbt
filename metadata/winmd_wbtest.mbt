@@ -1955,7 +1955,7 @@ async test "signature::VAR and MVAR substitution keep independent scopes" {
     is GenericInstance(
       false,
       _,
-      [Primitive(I4Type), SzArray(Primitive(StringType))]
+      [Primitive(I4Type), SzArray(Primitive(StringType))],
     ),
   )
   let code = try {

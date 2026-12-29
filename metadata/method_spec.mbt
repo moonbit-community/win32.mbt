@@ -1,5 +1,6 @@
 ///|
 /// Symbolic method references remain resolvable even when their external body is not vendored.
+#derive(Debug, Eq)
 pub(all) struct ResolvedMethodTarget {
   source : SourceToken
   token : DecodedIndex
@@ -8,16 +9,17 @@ pub(all) struct ResolvedMethodTarget {
   signature : MethodSignature
   normalized_signature : String
   definition : ResolvedMember?
-} derive(Debug, Eq)
+}
 
 ///|
 /// One MethodSpec joins its target method with a checked generic instantiation.
+#derive(Debug, Eq)
 pub(all) struct ResolvedMethodSpecification {
   source : SourceToken
   target : ResolvedMethodTarget
   instantiation : MethodSpecSignature
   instantiated_signature : MethodSignature
-} derive(Debug, Eq)
+}
 
 ///|
 fn first_unresolved_signature_token(

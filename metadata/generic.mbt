@@ -1,4 +1,5 @@
 ///|
+#derive(Debug, Eq)
 pub(all) struct RawGenericParameter {
   rid : Int32
   number : Int32
@@ -6,7 +7,7 @@ pub(all) struct RawGenericParameter {
   owner : DecodedIndex
   name : String
   constraints : Array[DecodedIndex]
-} derive(Debug, Eq)
+}
 
 ///|
 /// Decode GenericParam/GenericParamConstraint with owner-scope numbering.

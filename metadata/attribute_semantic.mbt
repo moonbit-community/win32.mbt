@@ -1,4 +1,5 @@
 ///|
+#derive(Debug, Eq, Compare)
 pub(all) enum AttributeSemanticKind {
   GuidAttributeSemantic
   FlagsAttributeSemantic
@@ -67,16 +68,18 @@ pub(all) enum AttributeSemanticKind {
   AttributeNameAttributeSemantic
   ProjectionMetadataAttributeSemantic
   UnknownAttributeSemantic
-} derive(Debug, Eq, Compare)
+}
 
 ///|
+#derive(Debug, Eq)
 pub(all) enum AttributeSemanticInteger {
   AttributeSemanticSigned(Int64)
   AttributeSemanticUnsigned(UInt64)
-} derive(Debug, Eq)
+}
 
 ///|
 /// Exact materialized data remains available alongside normalized semantic facts.
+#derive(Debug, Eq)
 pub(all) struct SemanticCustomAttribute {
   materialized : MaterializedCustomAttribute
   kind : AttributeSemanticKind
@@ -85,7 +88,7 @@ pub(all) struct SemanticCustomAttribute {
   integer_arguments : Array[AttributeSemanticInteger]
   string_arguments : Array[String]
   projection_affecting : Bool
-} derive(Debug, Eq)
+}
 
 ///|
 pub fn AttributeSemanticKind::stable_name(

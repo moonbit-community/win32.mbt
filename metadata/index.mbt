@@ -1,10 +1,12 @@
 ///|
+#derive(Debug, Eq)
 pub(all) enum Nullability {
   RequiredIndex
   NullableIndex
-} derive(Debug, Eq)
+}
 
 ///|
+#derive(Debug, Eq)
 pub(all) enum CodedIndexKind {
   TypeDefOrRef
   HasConstant
@@ -19,13 +21,14 @@ pub(all) enum CodedIndexKind {
   CustomAttributeType
   ResolutionScope
   TypeOrMethodDef
-} derive(Debug, Eq)
+}
 
 ///|
+#derive(Debug, Eq)
 pub(all) struct DecodedIndex {
   table : TableKind
   row : Int32
-} derive(Debug, Eq)
+}
 
 ///|
 pub fn CodedIndexKind::tag_bits(self : CodedIndexKind) -> Int32 {

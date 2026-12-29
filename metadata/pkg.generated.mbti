@@ -1,4 +1,4 @@
-// Generated using `moon info`, DON'T EDIT IT
+// Generated file, DON'T EDIT IT
 package "moonbit-community/win32/metadata"
 
 import {
@@ -169,25 +169,29 @@ pub fn winrt_uuid_v5_string(Bytes) -> String raise MetadataError
 pub fn winrt_winmd_validate(MetadataModel, InventoryProfile) -> Unit raise MetadataError
 
 // Errors
+#derive(@debug.Debug)
 pub(all) suberror MetadataError {
   MetadataError(Diagnostic)
-} derive(@debug.Debug)
+}
 
 // Types and methods
+#derive(Eq, @debug.Debug)
 pub(all) struct ArrayMarshal {
   element_type : NativeType?
   parameter_number : Int32?
   element_multiplier : Int32?
   constant_elements : Int32?
-} derive(Eq, @debug.Debug)
+}
 pub fn ArrayMarshal::computed_element_count(Self, Int32?) -> Int32? raise MetadataError
 
+#derive(Eq, @debug.Debug)
 pub(all) struct ArrayShape {
   rank : Int32
   sizes : Array[Int32]
   lower_bounds : Array[Int32]
-} derive(Eq, @debug.Debug)
+}
 
+#derive(Eq, @debug.Debug)
 pub(all) struct AssemblyIdentity {
   name : String
   major : Int32
@@ -197,40 +201,45 @@ pub(all) struct AssemblyIdentity {
   culture : String
   public_key_or_token : Bytes
   flags : UInt32
-} derive(Eq, @debug.Debug)
+}
 pub fn AssemblyIdentity::stable_key(Self) -> String
 
+#derive(Eq, @debug.Debug)
 pub(all) struct AssociationIndex {
   entries : Array[RawAssociation]
-} derive(Eq, @debug.Debug)
+}
 pub fn AssociationIndex::constant_for(Self, DecodedIndex) -> RawConstantAssociation?
 pub fn AssociationIndex::custom_attributes_for(Self, DecodedIndex) -> Array[RawCustomAttributeAssociation]
 pub fn AssociationIndex::for_owner(Self, DecodedIndex) -> Array[RawAssociation]
 pub fn AssociationIndex::marshal_for(Self, DecodedIndex) -> RawFieldMarshal?
 
+#derive(Eq, @debug.Debug)
 pub(all) struct AttributeArgument {
   declared_type : AttributeValueType
   value : AttributeValue
   raw_offset : Int32
   raw_bytes : Bytes
-} derive(Eq, @debug.Debug)
+}
 
+#derive(Eq, @debug.Debug)
 pub(all) struct AttributeNamedArgument {
   kind : AttributeNamedKind
   name : String
   argument : AttributeArgument
   raw_offset : Int32
   raw_bytes : Bytes
-} derive(Eq, @debug.Debug)
+}
 
+#derive(Eq, @debug.Debug)
 pub(all) enum AttributeNamedKind {
   AttributeNamedField
   AttributeNamedProperty
-} derive(Eq, @debug.Debug)
+}
 
+#derive(Eq, @debug.Debug)
 pub(all) struct AttributeSemanticIndex {
   entries : Array[LocatedSemanticAttribute]
-} derive(Eq, @debug.Debug)
+}
 pub fn AttributeSemanticIndex::availability_for_owner(Self, Int32, DecodedIndex) -> Array[AvailabilityConstraint] raise MetadataError
 pub fn AttributeSemanticIndex::effective_availability(Self, Int32, DecodedIndex, Array[DecodedIndex]) -> EffectiveAvailability raise MetadataError
 pub fn AttributeSemanticIndex::for_owner(Self, Int32, DecodedIndex) -> Array[SemanticCustomAttribute]
@@ -238,11 +247,13 @@ pub fn AttributeSemanticIndex::has_kind(Self, Int32, DecodedIndex, AttributeSema
 pub fn AttributeSemanticIndex::require_no_unknown_projection_attributes(Self) -> Unit raise MetadataError
 pub fn AttributeSemanticIndex::winrt_member_visibility(Self, Int32, DecodedIndex, Bool) -> WinRtMemberVisibility
 
+#derive(Eq, @debug.Debug)
 pub(all) enum AttributeSemanticInteger {
   AttributeSemanticSigned(Int64)
   AttributeSemanticUnsigned(UInt64)
-} derive(Eq, @debug.Debug)
+}
 
+#derive(Compare, Eq, @debug.Debug)
 pub(all) enum AttributeSemanticKind {
   GuidAttributeSemantic
   FlagsAttributeSemantic
@@ -311,9 +322,10 @@ pub(all) enum AttributeSemanticKind {
   AttributeNameAttributeSemantic
   ProjectionMetadataAttributeSemantic
   UnknownAttributeSemantic
-} derive(Compare, Eq, @debug.Debug)
+}
 pub fn AttributeSemanticKind::stable_name(Self) -> String
 
+#derive(Eq, @debug.Debug)
 pub(all) enum AttributeValue {
   AttributeNullValue
   AttributeBooleanValue(Bool)
@@ -333,8 +345,9 @@ pub(all) enum AttributeValue {
   AttributeEnumValue(TypeIdentity, AttributeValue)
   AttributeArrayValue(Array[AttributeArgument])
   AttributeBoxedValue(AttributeArgument)
-} derive(Eq, @debug.Debug)
+}
 
+#derive(Eq, @debug.Debug)
 pub(all) enum AttributeValueType {
   AttributeBooleanType
   AttributeCharType
@@ -353,8 +366,9 @@ pub(all) enum AttributeValueType {
   AttributeObjectType
   AttributeEnumType(TypeIdentity, PrimitiveType)
   AttributeSzArrayType(AttributeValueType)
-} derive(Eq, @debug.Debug)
+}
 
+#derive(Eq, @debug.Debug)
 pub(all) struct AvailabilityConstraint {
   kind : AvailabilityConstraintKind
   contract : TypeIdentity?
@@ -362,8 +376,9 @@ pub(all) struct AvailabilityConstraint {
   text : String?
   source : SourceToken
   owner : DecodedIndex
-} derive(Eq, @debug.Debug)
+}
 
+#derive(Compare, Eq, @debug.Debug)
 pub(all) enum AvailabilityConstraintKind {
   VersionAvailability
   ContractVersionAvailability
@@ -375,14 +390,16 @@ pub(all) enum AvailabilityConstraintKind {
   ActivatableAvailability
   StaticFactoryAvailability
   ComposableFactoryAvailability
-} derive(Compare, Eq, @debug.Debug)
+}
 
+#derive(Eq, @debug.Debug)
 pub(all) struct BlobHeap {
   bytes : Bytes
   limits : ParserLimits
-} derive(Eq, @debug.Debug)
+}
 pub fn BlobHeap::get(Self, UInt32) -> Bytes raise MetadataError
 
+#derive(Eq, @debug.Debug)
 pub(all) enum CallingConvention {
   DefaultCall
   CCall
@@ -391,8 +408,9 @@ pub(all) enum CallingConvention {
   FastCall
   VarArgCall
   PropertyCall
-} derive(Eq, @debug.Debug)
+}
 
+#derive(Eq, @debug.Debug)
 pub(all) struct CliHeader {
   header_span : FileSpan
   header_size : UInt32
@@ -402,8 +420,9 @@ pub(all) struct CliHeader {
   metadata_rva : UInt32
   metadata_size : UInt32
   metadata_span : FileSpan
-} derive(Eq, @debug.Debug)
+}
 
+#derive(Eq, @debug.Debug)
 pub(all) enum CodedIndexKind {
   TypeDefOrRef
   HasConstant
@@ -418,10 +437,11 @@ pub(all) enum CodedIndexKind {
   CustomAttributeType
   ResolutionScope
   TypeOrMethodDef
-} derive(Eq, @debug.Debug)
+}
 pub fn CodedIndexKind::tag_bits(Self) -> Int32
 pub fn CodedIndexKind::target(Self, Int32) -> TableKind?
 
+#derive(Eq, @debug.Debug)
 pub(all) enum ColumnKind {
   U8Column
   U16Column
@@ -431,13 +451,15 @@ pub(all) enum ColumnKind {
   BlobIndex
   SimpleIndex(TableKind)
   CodedIndex(CodedIndexKind)
-} derive(Eq, @debug.Debug)
+}
 
+#derive(Eq, @debug.Debug)
 pub(all) struct ColumnSpec {
   name : String
   kind : ColumnKind
-} derive(Eq, @debug.Debug)
+}
 
+#derive(Eq, @debug.Debug)
 pub(all) enum ConstantValue {
   NullConstant
   BoolConstant(Bool)
@@ -453,13 +475,15 @@ pub(all) enum ConstantValue {
   R4Bits(UInt32)
   R8Bits(UInt64)
   StringConstant(String)
-} derive(Eq, @debug.Debug)
+}
 
+#derive(Eq, @debug.Debug)
 pub(all) struct DecodedIndex {
   table : TableKind
   row : Int32
-} derive(Eq, @debug.Debug)
+}
 
+#derive(Eq, @debug.Debug)
 pub(all) struct Diagnostic {
   code : String
   phase : String
@@ -473,20 +497,23 @@ pub(all) struct Diagnostic {
   help : String
   details : Array[(String, String)]
   debug_localized_message : String?
-} derive(Eq, @debug.Debug)
+}
 pub fn Diagnostic::stable_key(Self) -> String
 
+#derive(Eq, @debug.Debug)
 pub(all) struct EffectiveAvailability {
   direct : Array[AvailabilityConstraint]
   inherited : Array[AvailabilityConstraint]
-} derive(Eq, @debug.Debug)
+}
 
+#derive(Eq, @debug.Debug)
 pub(all) struct EventAttributes {
   raw : UInt32
   is_special_name : Bool
   is_runtime_special_name : Bool
-} derive(Eq, @debug.Debug)
+}
 
+#derive(Eq, @debug.Debug)
 pub(all) struct FieldAttributes {
   raw : UInt32
   visibility : Int32
@@ -498,54 +525,63 @@ pub(all) struct FieldAttributes {
   has_default : Bool
   has_marshal : Bool
   pinvoke_impl : Bool
-} derive(Eq, @debug.Debug)
+}
 
+#derive(Eq, @debug.Debug)
 pub(all) struct FileSpan {
   offset : Int32
   size : Int32
-} derive(Eq, @debug.Debug)
+}
 
+#derive(Eq, @debug.Debug)
 pub(all) struct FixedArrayMarshal {
   element_count : Int32
   element_type : NativeType?
-} derive(Eq, @debug.Debug)
+}
 
+#derive(Eq, @debug.Debug)
 pub(all) struct GenericEnvironment {
   type_arguments : Array[TypeSignature]
   method_arguments : Array[TypeSignature]
-} derive(Eq, @debug.Debug)
+}
 
+#derive(Eq, @debug.Debug)
 pub(all) struct GenericParamAttributes {
   raw : UInt32
   variance : Int32
   reference_type_constraint : Bool
   value_type_constraint : Bool
   default_constructor_constraint : Bool
-} derive(Eq, @debug.Debug)
+}
 
+#derive(Eq, @debug.Debug)
 pub(all) struct GuidHeap {
   bytes : Bytes
-} derive(Eq, @debug.Debug)
+}
 pub fn GuidHeap::get(Self, UInt32) -> Bytes? raise MetadataError
 
+#derive(Eq, @debug.Debug)
 pub(all) struct InventoryProfile {
   filename : String
   sha256 : String
   file_kind : MetadataFileKind
-} derive(Eq, @debug.Debug)
+}
 
+#derive(Eq, @debug.Debug)
 pub(all) struct LocatedSemanticAttribute {
   model_index : Int32
   owner : DecodedIndex
   value : SemanticCustomAttribute
-} derive(Eq, @debug.Debug)
+}
 
+#derive(Eq, @debug.Debug)
 pub(all) struct MaterializedCustomAttribute {
   resolved : ResolvedCustomAttribute
   fixed_arguments : Array[AttributeArgument]
   named_arguments : Array[AttributeNamedArgument]
-} derive(Eq, @debug.Debug)
+}
 
+#derive(Eq, @debug.Debug)
 pub(all) struct MemberIdentity {
   declaring_type : TypeIdentity
   kind : MemberKind
@@ -553,16 +589,18 @@ pub(all) struct MemberIdentity {
   normalized_signature : String
   generic_arity : Int32
   association : String
-} derive(Eq, @debug.Debug)
+}
 pub fn MemberIdentity::stable_key(Self) -> String
 
+#derive(Compare, Eq, @debug.Debug)
 pub(all) enum MemberKind {
   FieldMember
   MethodMember
   PropertyMember
   EventMember
-} derive(Compare, Eq, @debug.Debug)
+}
 
+#derive(Eq, @debug.Debug)
 pub(all) struct MetadataEvent {
   source : SourceToken
   name : String
@@ -571,8 +609,9 @@ pub(all) struct MetadataEvent {
   custom_attributes : Array[RawCustomAttributeAssociation]
   accessors : Array[MethodSemanticAssociation]
   projection_eligible : Bool
-} derive(Eq, @debug.Debug)
+}
 
+#derive(Eq, @debug.Debug)
 pub(all) struct MetadataField {
   source : SourceToken
   name : String
@@ -584,26 +623,30 @@ pub(all) struct MetadataField {
   rva : UInt32?
   custom_attributes : Array[RawCustomAttributeAssociation]
   projection_eligible : Bool
-} derive(Eq, @debug.Debug)
+}
 
+#derive(Eq, @debug.Debug)
 pub(all) enum MetadataFileKind {
   CliWin32Metadata
   WinRtMetadata
-} derive(Eq, @debug.Debug)
+}
 
+#derive(Eq, @debug.Debug)
 pub(all) struct MetadataHeaps {
   strings : StringHeap?
   blobs : BlobHeap?
   guids : GuidHeap?
   user_strings : UserStringHeap?
-} derive(Eq, @debug.Debug)
+}
 
+#derive(Eq, @debug.Debug)
 pub(all) struct MetadataInterfaceImplementation {
   source : SourceToken
   interface_type : DecodedIndex
   custom_attributes : Array[RawCustomAttributeAssociation]
-} derive(Eq, @debug.Debug)
+}
 
+#derive(Eq, @debug.Debug)
 pub(all) struct MetadataMethod {
   source : SourceToken
   name : String
@@ -616,15 +659,17 @@ pub(all) struct MetadataMethod {
   custom_attributes : Array[RawCustomAttributeAssociation]
   semantic_associations : Array[MethodSemanticAssociation]
   projection_eligible : Bool
-} derive(Eq, @debug.Debug)
+}
 
+#derive(Eq, @debug.Debug)
 pub(all) struct MetadataMethodImplementation {
   source : SourceToken
   class_rid : Int32
   body : DecodedIndex
   declaration : DecodedIndex
-} derive(Eq, @debug.Debug)
+}
 
+#derive(Eq, @debug.Debug)
 pub(all) struct MetadataModel {
   source_file : String
   source_sha256 : String
@@ -640,7 +685,7 @@ pub(all) struct MetadataModel {
   tables : Tables
   heaps : MetadataHeaps
   associations : AssociationIndex
-} derive(Eq, @debug.Debug)
+}
 pub fn MetadataModel::enclosing_type_rid(Self, Int32) -> Int32? raise MetadataError
 pub fn MetadataModel::owner_source_signature(Self, DecodedIndex) -> String
 pub fn MetadataModel::owner_source_signature_index(Self) -> Map[String, String]
@@ -648,11 +693,13 @@ pub fn MetadataModel::type_by_identity(Self, TypeIdentity) -> MetadataType?
 pub fn MetadataModel::types_by_full_name(Self, String, String) -> Array[MetadataType]
 pub fn MetadataModel::types_in_namespace(Self, String) -> Array[MetadataType]
 
+#derive(Eq, @debug.Debug)
 pub(all) struct MetadataNamespace {
   name : String
   type_indexes : Array[Int32]
-} derive(Eq, @debug.Debug)
+}
 
+#derive(Eq, @debug.Debug)
 pub(all) struct MetadataProperty {
   source : SourceToken
   name : String
@@ -662,8 +709,9 @@ pub(all) struct MetadataProperty {
   custom_attributes : Array[RawCustomAttributeAssociation]
   accessors : Array[MethodSemanticAssociation]
   projection_eligible : Bool
-} derive(Eq, @debug.Debug)
+}
 
+#derive(Eq, @debug.Debug)
 pub(all) struct MetadataRoot {
   version : String
   flags : UInt16
@@ -676,8 +724,9 @@ pub(all) struct MetadataRoot {
   user_string_heap : StreamHandle?
   unknown_streams : Array[StreamHandle]
   bytes : Bytes
-} derive(Eq, @debug.Debug)
+}
 
+#derive(Eq, @debug.Debug)
 pub(all) struct MetadataType {
   source : SourceToken
   identity : TypeIdentity
@@ -693,8 +742,9 @@ pub(all) struct MetadataType {
   method_implementations : Array[MetadataMethodImplementation]
   custom_attributes : Array[RawCustomAttributeAssociation]
   projection_eligible : Bool
-} derive(Eq, @debug.Debug)
+}
 
+#derive(Compare, Eq, @debug.Debug)
 pub(all) enum MetadataTypeCategory {
   InterfaceMetadataType
   EnumMetadataType
@@ -703,8 +753,9 @@ pub(all) enum MetadataTypeCategory {
   AttributeMetadataType
   RuntimeClassMetadataType
   ClassMetadataType
-} derive(Compare, Eq, @debug.Debug)
+}
 
+#derive(Eq, @debug.Debug)
 pub(all) struct MethodAttributes {
   raw : UInt32
   visibility : Int32
@@ -716,8 +767,9 @@ pub(all) struct MethodAttributes {
   is_special_name : Bool
   is_runtime_special_name : Bool
   pinvoke_impl : Bool
-} derive(Eq, @debug.Debug)
+}
 
+#derive(Eq, @debug.Debug)
 pub(all) struct MethodImplAttributes {
   raw : UInt32
   code_type : Int32
@@ -727,27 +779,31 @@ pub(all) struct MethodImplAttributes {
   synchronized : Bool
   no_inlining : Bool
   no_optimization : Bool
-} derive(Eq, @debug.Debug)
+}
 
+#derive(Eq, @debug.Debug)
 pub(all) struct MethodParamBinding {
   return_signature : TypeSignature
   return_metadata : RawParamMetadata?
   parameters : Array[MethodParamSlot]
-} derive(Eq, @debug.Debug)
+}
 
+#derive(Eq, @debug.Debug)
 pub(all) struct MethodParamSlot {
   sequence : Int32
   signature : TypeSignature
   metadata : RawParamMetadata?
-} derive(Eq, @debug.Debug)
+}
 
+#derive(Eq, @debug.Debug)
 pub(all) struct MethodSemanticAssociation {
   source : SourceToken
   role : MethodSemanticRole
   method_rid : Int32
   association : DecodedIndex
-} derive(Eq, @debug.Debug)
+}
 
+#derive(Compare, Eq, @debug.Debug)
 pub(all) enum MethodSemanticRole {
   SetterSemantic
   GetterSemantic
@@ -755,15 +811,17 @@ pub(all) enum MethodSemanticRole {
   AddOnSemantic
   RemoveOnSemantic
   FireSemantic
-} derive(Compare, Eq, @debug.Debug)
+}
 
+#derive(Eq, @debug.Debug)
 pub(all) struct MethodSemanticsModel {
   properties_by_type : Array[Array[MetadataProperty]]
   events_by_type : Array[Array[MetadataEvent]]
   implementations_by_type : Array[Array[MetadataMethodImplementation]]
   semantics_by_method : Array[Array[MethodSemanticAssociation]]
-} derive(Eq, @debug.Debug)
+}
 
+#derive(Eq, @debug.Debug)
 pub(all) struct MethodSignature {
   calling_convention : CallingConvention
   has_this : Bool
@@ -773,18 +831,21 @@ pub(all) struct MethodSignature {
   return_type : TypeSignature
   parameters : Array[TypeSignature]
   sentinel_index : Int32?
-} derive(Eq, @debug.Debug)
+}
 
+#derive(Eq, @debug.Debug)
 pub(all) struct MethodSpecSignature {
   arguments : Array[TypeSignature]
-} derive(Eq, @debug.Debug)
+}
 
+#derive(Eq, @debug.Debug)
 pub(all) enum ModifierProjection {
   KnownAbiModifier
   UnknownRequiredRawOnly
   UnknownOptionalPreserved
-} derive(Eq, @debug.Debug)
+}
 
+#derive(Eq, @debug.Debug)
 pub(all) enum NativeType {
   NativeVoid
   NativeBoolean
@@ -826,28 +887,32 @@ pub(all) enum NativeType {
   NativeFixedArray(FixedArrayMarshal)
   NativeArray(ArrayMarshal)
   KnownUnsupported(Int32, Bytes)
-} derive(Eq, @debug.Debug)
+}
 
+#derive(Eq, @debug.Debug)
 pub(all) enum Nullability {
   RequiredIndex
   NullableIndex
-} derive(Eq, @debug.Debug)
+}
 
+#derive(Eq, @debug.Debug)
 pub(all) enum PInvokeCallingConvention {
   CallPlatformApi
   CallCDecl
   CallStdCall
   CallThisCall
   CallFastCall
-} derive(Eq, @debug.Debug)
+}
 
+#derive(Eq, @debug.Debug)
 pub(all) enum PInvokeCharSet {
   CharSetNotSpecified
   CharSetAnsi
   CharSetUnicode
   CharSetAuto
-} derive(Eq, @debug.Debug)
+}
 
+#derive(Eq, @debug.Debug)
 pub(all) struct PInvokeInfo {
   method_rid : Int32
   impl_map_rid : Int32
@@ -860,14 +925,16 @@ pub(all) struct PInvokeInfo {
   best_fit : PInvokeSwitch
   throw_on_unmappable : PInvokeSwitch
   raw_mapping_flags : UInt32
-} derive(Eq, @debug.Debug)
+}
 
+#derive(Eq, @debug.Debug)
 pub(all) enum PInvokeSwitch {
   UseAssemblyDefault
   SwitchEnabled
   SwitchDisabled
-} derive(Eq, @debug.Debug)
+}
 
+#derive(Eq, @debug.Debug)
 pub(all) struct ParamAttributes {
   raw : UInt32
   is_in : Bool
@@ -875,22 +942,25 @@ pub(all) struct ParamAttributes {
   is_optional : Bool
   has_default : Bool
   has_marshal : Bool
-} derive(Eq, @debug.Debug)
+}
 
+#derive(Eq, @debug.Debug)
 pub(all) struct ParamMetadata {
   attributes : ParamAttributes
   sequence : Int32
   is_return : Bool
-} derive(Eq, @debug.Debug)
+}
 
+#derive(Compare, Eq, @debug.Debug)
 pub(all) enum ParameterDirection {
   InputParameter
   OutputParameter
   InputOutputParameter
   UnspecifiedByRefParameter
   ReturnParameter
-} derive(Compare, Eq, @debug.Debug)
+}
 
+#derive(Eq, @debug.Debug)
 pub(all) struct ParserLimits {
   max_file_size : Int32
   max_stream_size : Int32
@@ -900,10 +970,11 @@ pub(all) struct ParserLimits {
   max_attribute_depth : Int32
   max_generic_args : Int32
   max_single_allocation : Int32
-} derive(Eq, @debug.Debug)
+}
 pub fn ParserLimits::default_for_winmd() -> Self
 pub fn ParserLimits::with_max_file_size(Self, Int32) -> Self
 
+#derive(Eq, @debug.Debug)
 pub(all) struct PeImage {
   data : Bytes
   kind : PeKind
@@ -912,23 +983,26 @@ pub(all) struct PeImage {
   data_directory_offset : Int32
   number_of_rva_and_sizes : UInt32
   sections : Array[PeSection]
-} derive(Eq, @debug.Debug)
+}
 pub fn PeImage::data_directory(Self, Int32) -> (UInt32, UInt32) raise MetadataError
 pub fn PeImage::map_rva_span(Self, UInt32, UInt32) -> FileSpan raise MetadataError
 pub fn PeImage::span_bytes(Self, FileSpan) -> Bytes raise MetadataError
 
+#derive(Eq, @debug.Debug)
 pub(all) enum PeKind {
   Pe32
   Pe32Plus
-} derive(Eq, @debug.Debug)
+}
 
+#derive(Eq, @debug.Debug)
 pub(all) struct PeSection {
   virtual_size : UInt32
   virtual_address : UInt32
   raw_size : UInt32
   raw_offset : UInt32
-} derive(Eq, @debug.Debug)
+}
 
+#derive(Eq, @debug.Debug)
 pub(all) enum PrimitiveType {
   VoidType
   BooleanType
@@ -948,53 +1022,61 @@ pub(all) enum PrimitiveType {
   NativeIntType
   NativeUIntType
   ObjectType
-} derive(Eq, @debug.Debug)
+}
 
+#derive(Eq, @debug.Debug)
 pub(all) struct PropertyAttributes {
   raw : UInt32
   is_special_name : Bool
   is_runtime_special_name : Bool
   has_default : Bool
-} derive(Eq, @debug.Debug)
+}
 
+#derive(Eq, @debug.Debug)
 pub(all) struct PropertySignature {
   has_this : Bool
   parameter_count : Int32
   property_type : TypeSignature
   parameters : Array[TypeSignature]
-} derive(Eq, @debug.Debug)
+}
 
+#derive(Eq, @debug.Debug)
 pub(all) enum RawAssociation {
   ConstantAssociation(RawConstantAssociation)
   CustomAttributeAssociation(RawCustomAttributeAssociation)
   MarshalAssociation(RawFieldMarshal)
   SecurityAssociation(RawSecurityAssociation)
-} derive(Eq, @debug.Debug)
+}
 
+#derive(Eq, @debug.Debug)
 pub(all) struct RawConstantAssociation {
   row_rid : Int32
   owner : DecodedIndex
   element_type : Int32
   value : ConstantValue
-} derive(Eq, @debug.Debug)
+}
 
+#derive(Eq, @debug.Debug)
 pub(all) struct RawCustomAttribute {
   payload : Bytes
-} derive(Eq, @debug.Debug)
+}
 
+#derive(Eq, @debug.Debug)
 pub(all) struct RawCustomAttributeAssociation {
   row_rid : Int32
   owner : DecodedIndex
   constructor_token : DecodedIndex
   value : RawCustomAttribute
-} derive(Eq, @debug.Debug)
+}
 
+#derive(Eq, @debug.Debug)
 pub(all) struct RawFieldMarshal {
   row_rid : Int32
   owner : DecodedIndex
   native_type : NativeType
-} derive(Eq, @debug.Debug)
+}
 
+#derive(Eq, @debug.Debug)
 pub(all) struct RawGenericParameter {
   rid : Int32
   number : Int32
@@ -1002,8 +1084,9 @@ pub(all) struct RawGenericParameter {
   owner : DecodedIndex
   name : String
   constraints : Array[DecodedIndex]
-} derive(Eq, @debug.Debug)
+}
 
+#derive(Eq, @debug.Debug)
 pub(all) struct RawParamMetadata {
   rid : Int32
   sequence : Int32
@@ -1012,14 +1095,15 @@ pub(all) struct RawParamMetadata {
   constant : RawConstantAssociation?
   marshal : RawFieldMarshal?
   custom_attributes : Array[RawCustomAttributeAssociation]
-} derive(Eq, @debug.Debug)
+}
 
+#derive(Eq, @debug.Debug)
 pub(all) struct RawSecurityAssociation {
   row_rid : Int32
   owner : DecodedIndex
   action : UInt32
   permission_set : Bytes
-} derive(Eq, @debug.Debug)
+}
 
 pub(all) struct Reader {
   data : Bytes
@@ -1039,6 +1123,7 @@ pub fn Reader::remaining(Self) -> Int32
 pub fn Reader::seek(Self, Int32) -> Unit raise MetadataError
 pub fn Reader::slice(Self, Int32, Int32) -> Self raise MetadataError
 
+#derive(Eq, @debug.Debug)
 pub(all) struct ResolvedAttributeConstructor {
   declaring_type : TypeIdentity
   name : String
@@ -1047,59 +1132,67 @@ pub(all) struct ResolvedAttributeConstructor {
   model_index : Int32
   token : DecodedIndex
   source : SourceToken
-} derive(Eq, @debug.Debug)
+}
 
+#derive(Eq, @debug.Debug)
 pub(all) struct ResolvedCustomAttribute {
   source : SourceToken
   owner : DecodedIndex
   ctor : ResolvedAttributeConstructor
   raw : RawCustomAttribute
-} derive(Eq, @debug.Debug)
+}
 
+#derive(Eq, @debug.Debug)
 pub(all) struct ResolvedHierarchyVariant {
   model_index : Int32
   type_index : Int32
   source : SourceToken
   base_type : ResolvedTypeReference?
   interfaces : Array[ResolvedTypeReference]
-} derive(Eq, @debug.Debug)
+}
 
+#derive(Eq, @debug.Debug)
 pub(all) struct ResolvedMember {
   identity : MemberIdentity
   stable_key : String
   model_index : Int32
   type_index : Int32
   location : ResolvedMemberLocation
-} derive(Eq, @debug.Debug)
+}
 
+#derive(Eq, @debug.Debug)
 pub(all) enum ResolvedMemberLocation {
   ResolvedField(Int32)
   ResolvedMethod(Int32)
   ResolvedProperty(Int32)
   ResolvedEvent(Int32)
-} derive(Eq, @debug.Debug)
+}
 
+#derive(Eq, @debug.Debug)
 pub(all) struct ResolvedMethodImplementation {
   source : SourceToken
   class_identity : TypeIdentity
   body : ResolvedMember
   declaration : ResolvedMember
-} derive(Eq, @debug.Debug)
+}
 
+#derive(Eq, @debug.Debug)
 pub(all) struct ResolvedMethodParameterSemantics {
   return_value : ResolvedParameterSemantics
   parameters : Array[ResolvedParameterSemantics]
   is_default_overload : Bool
   return_value_names : Array[String]
-} derive(Eq, @debug.Debug)
+}
 
+#derive(Eq, @debug.Debug)
 pub(all) struct ResolvedMethodSpecification {
   source : SourceToken
   target : ResolvedMethodTarget
   instantiation : MethodSpecSignature
   instantiated_signature : MethodSignature
-} derive(Eq, @debug.Debug)
+}
 
+#derive(Eq, @debug.Debug)
 pub(all) struct ResolvedMethodTarget {
   source : SourceToken
   token : DecodedIndex
@@ -1108,8 +1201,9 @@ pub(all) struct ResolvedMethodTarget {
   signature : MethodSignature
   normalized_signature : String
   definition : ResolvedMember?
-} derive(Eq, @debug.Debug)
+}
 
+#derive(Eq, @debug.Debug)
 pub(all) struct ResolvedParameterSemantics {
   sequence : Int32
   direction : ParameterDirection
@@ -1119,13 +1213,15 @@ pub(all) struct ResolvedParameterSemantics {
   length_arguments : Array[AttributeSemanticInteger]
   readonly_array_compat : Bool
   writeonly_array_compat : Bool
-} derive(Eq, @debug.Debug)
+}
 
+#derive(Eq, @debug.Debug)
 pub(all) struct ResolvedRuntimeClass {
   identity : TypeIdentity
   variants : Array[ResolvedRuntimeClassVariant]
-} derive(Eq, @debug.Debug)
+}
 
+#derive(Eq, @debug.Debug)
 pub(all) struct ResolvedRuntimeClassVariant {
   model_index : Int32
   type_index : Int32
@@ -1138,8 +1234,9 @@ pub(all) struct ResolvedRuntimeClassVariant {
   marshaling_behavior : SemanticCustomAttribute?
   threading : SemanticCustomAttribute?
   availability : Array[AvailabilityConstraint]
-} derive(Eq, @debug.Debug)
+}
 
+#derive(Eq, @debug.Debug)
 pub(all) struct ResolvedRuntimeInterface {
   source : SourceToken
   reference : ResolvedTypeReference
@@ -1148,8 +1245,9 @@ pub(all) struct ResolvedRuntimeInterface {
   exclusive_owner : TypeIdentity?
   direct_availability : Array[AvailabilityConstraint]
   interface_availability : Array[AvailabilityConstraint]
-} derive(Eq, @debug.Debug)
+}
 
+#derive(Eq, @debug.Debug)
 pub(all) struct ResolvedTypeEntry {
   identity : TypeIdentity
   stable_key : String
@@ -1159,20 +1257,23 @@ pub(all) struct ResolvedTypeEntry {
   profile_variants : Bool
   name_ambiguous : Bool
   provenance : Array[SourceToken]
-} derive(Eq, @debug.Debug)
+}
 
+#derive(Eq, @debug.Debug)
 pub(all) struct ResolvedTypeHierarchy {
   identity : TypeIdentity
   category : MetadataTypeCategory
   variants : Array[ResolvedHierarchyVariant]
-} derive(Eq, @debug.Debug)
+}
 pub fn ResolvedTypeHierarchy::base_type(Self) -> ResolvedTypeReference? raise MetadataError
 
+#derive(Eq, @debug.Debug)
 pub(all) enum ResolvedTypeReference {
   ResolvedNamedType(TypeIdentity)
   ResolvedTypeSpecification(TypeSignature)
-} derive(Eq, @debug.Debug)
+}
 
+#derive(Eq, @debug.Debug)
 pub(all) struct ResolvedUniverse {
   models : Array[MetadataModel]
   types : Array[ResolvedTypeEntry]
@@ -1185,7 +1286,7 @@ pub(all) struct ResolvedUniverse {
   exported_type_identities : Array[Array[TypeIdentity?]]
   method_specifications : Array[Array[ResolvedMethodSpecification?]]
   unresolved : Array[UnresolvedReference]
-} derive(Eq, @debug.Debug)
+}
 pub fn ResolvedUniverse::analyze_model_custom_attributes(Self, Int32, TypeHierarchyIndex) -> Array[SemanticCustomAttribute] raise MetadataError
 pub fn ResolvedUniverse::lookup_method_by_signature(Self, TypeIdentity, String, String) -> ResolvedMember? raise MetadataError
 pub fn ResolvedUniverse::materialize_model_custom_attributes(Self, Int32, TypeHierarchyIndex, limits? : ParserLimits) -> Array[MaterializedCustomAttribute] raise MetadataError
@@ -1206,37 +1307,43 @@ pub fn ResolvedUniverse::type_by_identity(Self, TypeIdentity) -> ResolvedTypeEnt
 pub fn ResolvedUniverse::types_by_full_name(Self, String, String) -> Array[ResolvedTypeEntry]
 pub fn ResolvedUniverse::types_in_namespace(Self, String) -> Array[ResolvedTypeEntry]
 
+#derive(Eq, @debug.Debug)
 pub(all) enum ResolvedWinRtType {
   ResolvedWinRtPrimitive(WinRtPrimitiveToken)
   ResolvedWinRtNamed(TypeIdentity)
   ResolvedWinRtGeneric(TypeIdentity, Array[ResolvedWinRtType])
-} derive(Eq, @debug.Debug)
+}
 
+#derive(Eq, @debug.Debug)
 pub(all) enum RowListKind {
   TypeDefFields
   TypeDefMethods
   MethodDefParams
   EventMapEvents
   PropertyMapProperties
-} derive(Eq, @debug.Debug)
+}
 
+#derive(Eq, @debug.Debug)
 pub(all) struct RuntimeClassIndex {
   classes : Array[ResolvedRuntimeClass]
-} derive(Eq, @debug.Debug)
+}
 pub fn RuntimeClassIndex::by_identity(Self, TypeIdentity) -> ResolvedRuntimeClass?
 
+#derive(Eq, @debug.Debug)
 pub(all) struct RuntimeFactoryExposure {
   kind : RuntimeFactoryKind
   factory_type : TypeIdentity?
   semantic : SemanticCustomAttribute
-} derive(Eq, @debug.Debug)
+}
 
+#derive(Compare, Eq, @debug.Debug)
 pub(all) enum RuntimeFactoryKind {
   ActivatableRuntimeFactory
   StaticRuntimeFactory
   ComposableRuntimeFactory
-} derive(Compare, Eq, @debug.Debug)
+}
 
+#derive(Eq, @debug.Debug)
 pub(all) struct SemanticCustomAttribute {
   materialized : MaterializedCustomAttribute
   kind : AttributeSemanticKind
@@ -1245,43 +1352,50 @@ pub(all) struct SemanticCustomAttribute {
   integer_arguments : Array[AttributeSemanticInteger]
   string_arguments : Array[String]
   projection_affecting : Bool
-} derive(Eq, @debug.Debug)
+}
 
+#derive(Compare, Eq, @debug.Debug)
 pub(all) enum Severity {
   Warning
   Error
-} derive(Compare, Eq, @debug.Debug)
+}
 
+#derive(Eq, @debug.Debug)
 pub(all) enum SignatureProjection {
   DirectSignature
   VariadicRawOnly
   RequiredModifierRawOnly
-} derive(Eq, @debug.Debug)
+}
 
+#derive(Eq, @debug.Debug)
 pub(all) struct SourceToken {
   source_file : String
   source_sha256 : String
   table : TableKind
   rid : Int32
-} derive(Eq, @debug.Debug)
+}
 
+#derive(Eq, @debug.Debug)
 pub(all) struct StreamHandle {
   name : String
   span : FileSpan
-} derive(Eq, @debug.Debug)
+}
 
+#derive(Eq, @debug.Debug)
 pub(all) struct StringHeap {
   bytes : Bytes
-} derive(Eq, @debug.Debug)
+}
 pub fn StringHeap::get(Self, UInt32) -> String raise MetadataError
 
+#derive(Eq, @debug.Debug)
 pub(all) struct TableInfo {
   kind : TableKind
   row_count : Int32
   row_width : Int32
   row_offset : Int32
-} derive(Eq, @debug.Debug)
+}
 
+#derive(Compare, Eq, @debug.Debug)
 pub(all) enum TableKind {
   Module
   TypeRef
@@ -1328,17 +1442,19 @@ pub(all) enum TableKind {
   GenericParam
   MethodSpec
   GenericParamConstraint
-} derive(Compare, Eq, @debug.Debug)
+}
 pub fn TableKind::id(Self) -> Int32
 pub fn TableKind::name(Self) -> String
 
+#derive(Eq, @debug.Debug)
 pub(all) struct TableRow {
   table : TableKind
   rid : Int32
   values : Array[(String, UInt32)]
-} derive(Eq, @debug.Debug)
+}
 pub fn TableRow::value(Self, String) -> UInt32?
 
+#derive(Eq, @debug.Debug)
 pub(all) struct Tables {
   bytes : Bytes
   compressed : Bool
@@ -1350,13 +1466,14 @@ pub(all) struct Tables {
   sorted_mask : UInt64
   row_counts : Array[Int32]
   infos : Array[TableInfo]
-} derive(Eq, @debug.Debug)
+}
 pub fn Tables::get_nullable_row(Self, Nullability, TableKind, UInt32) -> TableRow? raise MetadataError
 pub fn Tables::get_row(Self, TableKind, Int32) -> TableRow raise MetadataError
 pub fn Tables::row_count(Self, TableKind) -> Int32
 pub fn Tables::row_list(Self, RowListKind, Int32) -> Array[TableRow] raise MetadataError
 pub fn Tables::validate_row_list(Self, RowListKind) -> Unit raise MetadataError
 
+#derive(Eq, @debug.Debug)
 pub(all) struct TypeAttributes {
   raw : UInt32
   visibility : Int32
@@ -1367,17 +1484,19 @@ pub(all) struct TypeAttributes {
   is_special_name : Bool
   is_runtime_special_name : Bool
   is_windows_runtime : Bool
-} derive(Eq, @debug.Debug)
+}
 
+#derive(Eq, @debug.Debug)
 pub(all) struct TypeHierarchyIndex {
   nodes : Array[ResolvedTypeHierarchy]
-} derive(Eq, @debug.Debug)
+}
 pub fn TypeHierarchyIndex::type_by_identity(Self, TypeIdentity) -> ResolvedTypeHierarchy?
 
+#derive(Eq, @debug.Debug)
 pub(all) enum TypeIdentity {
   CliTypeIdentity(AssemblyIdentity, String, String, TypeIdentity?, Int32)
   WinRtTypeIdentity(String, String, TypeIdentity?, Int32)
-} derive(Eq, @debug.Debug)
+}
 pub fn TypeIdentity::assembly_name(Self) -> String?
 pub fn TypeIdentity::generic_arity(Self) -> Int32
 pub fn TypeIdentity::metadata_name(Self) -> String
@@ -1385,18 +1504,21 @@ pub fn TypeIdentity::namespace_name(Self) -> String
 pub fn TypeIdentity::serialized_name(Self) -> String
 pub fn TypeIdentity::stable_key(Self) -> String
 
+#derive(Eq, @debug.Debug)
 pub(all) struct TypeLayout {
   kind : TypeLayoutKind
   packing_size : Int32?
   class_size : UInt32?
-} derive(Eq, @debug.Debug)
+}
 
+#derive(Eq, @debug.Debug)
 pub(all) enum TypeLayoutKind {
   AutoLayout
   SequentialLayout
   ExplicitLayout
-} derive(Eq, @debug.Debug)
+}
 
+#derive(Eq, @debug.Debug)
 pub(all) enum TypeSignature {
   Primitive(PrimitiveType)
   Pointer(TypeSignature)
@@ -1412,13 +1534,15 @@ pub(all) enum TypeSignature {
   RequiredModifier(DecodedIndex, TypeSignature)
   OptionalModifier(DecodedIndex, TypeSignature)
   Pinned(TypeSignature)
-} derive(Eq, @debug.Debug)
+}
 
+#derive(Eq, @debug.Debug)
 pub(all) enum UnresolvedDisposition {
   BlockingUnresolved
   RawOnlyUnresolved
-} derive(Eq, @debug.Debug)
+}
 
+#derive(Eq, @debug.Debug)
 pub(all) struct UnresolvedReference {
   source_file : String
   source_table : TableKind
@@ -1427,8 +1551,9 @@ pub(all) struct UnresolvedReference {
   reference_chain : Array[String]
   message : String
   disposition : UnresolvedDisposition
-} derive(Eq, @debug.Debug)
+}
 
+#derive(Eq, @debug.Debug)
 pub(all) enum UnresolvedWinRtSignature {
   WinRtPrimitive(WinRtPrimitiveToken)
   WinRtMetadataType(Bool, DecodedIndex)
@@ -1443,23 +1568,26 @@ pub(all) enum UnresolvedWinRtSignature {
   WinRtRequiredModifier(DecodedIndex, UnresolvedWinRtSignature)
   WinRtOptionalModifier(DecodedIndex, UnresolvedWinRtSignature)
   WinRtPinned(UnresolvedWinRtSignature)
-} derive(Eq, @debug.Debug)
+}
 
+#derive(Eq, @debug.Debug)
 pub(all) struct UserStringHeap {
   bytes : Bytes
   limits : ParserLimits
-} derive(Eq, @debug.Debug)
+}
 pub fn UserStringHeap::get(Self, UInt32) -> String raise MetadataError
 
+#derive(Compare, Eq, @debug.Debug)
 pub(all) enum WinRtMemberVisibility {
   OrdinaryPublicMember
   ProtectedMember
   OverridableMember
   ProtectedOverridableMember
   MetadataNonPublicMember
-} derive(Compare, Eq, @debug.Debug)
+}
 pub fn WinRtMemberVisibility::ordinary_public(Self) -> Bool
 
+#derive(Eq, @debug.Debug)
 pub(all) enum WinRtPrimitiveToken {
   WinRtBoolean
   WinRtChar16
@@ -1475,7 +1603,7 @@ pub(all) enum WinRtPrimitiveToken {
   WinRtDouble
   WinRtString
   WinRtObject
-} derive(Eq, @debug.Debug)
+}
 
 // Type aliases
 

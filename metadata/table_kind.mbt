@@ -1,5 +1,6 @@
 ///|
 /// Every standardized ECMA-335 metadata table, including pointer and EnC tables.
+#derive(Debug, Eq, Compare)
 pub(all) enum TableKind {
   Module
   TypeRef
@@ -46,7 +47,7 @@ pub(all) enum TableKind {
   GenericParam
   MethodSpec
   GenericParamConstraint
-} derive(Debug, Eq, Compare)
+}
 
 ///|
 pub fn TableKind::id(self : TableKind) -> Int32 {

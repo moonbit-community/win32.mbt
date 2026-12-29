@@ -1,8 +1,9 @@
 ///|
+#derive(Debug, Eq)
 pub(all) struct DependencyClosure {
   keys : Array[String]
   predecessor_edges : Map[String, DependencyEdge]
-} derive(Debug, Eq)
+}
 
 ///|
 fn dependency_trace(
@@ -74,7 +75,7 @@ pub fn build_dependency_closure(
       if target_order != 0 {
         target_order
       } else {
-        left.kind.compare(right.kind)
+        Compare::compare(left.kind, right.kind)
       }
     })
   }

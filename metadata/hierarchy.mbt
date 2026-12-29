@@ -1,4 +1,5 @@
 ///|
+#derive(Debug, Eq, Compare)
 pub(all) enum MetadataTypeCategory {
   InterfaceMetadataType
   EnumMetadataType
@@ -7,31 +8,34 @@ pub(all) enum MetadataTypeCategory {
   AttributeMetadataType
   RuntimeClassMetadataType
   ClassMetadataType
-} derive(Debug, Eq, Compare)
+}
 
 ///|
 /// A hierarchy variant retains the exact file/type location that contributed it.
+#derive(Debug, Eq)
 pub(all) struct ResolvedHierarchyVariant {
   model_index : Int32
   type_index : Int32
   source : SourceToken
   base_type : ResolvedTypeReference?
   interfaces : Array[ResolvedTypeReference]
-} derive(Debug, Eq)
+}
 
 ///|
 /// Global hierarchy nodes are keyed only by the tagged TypeIdentity.
+#derive(Debug, Eq)
 pub(all) struct ResolvedTypeHierarchy {
   identity : TypeIdentity
   category : MetadataTypeCategory
   variants : Array[ResolvedHierarchyVariant]
-} derive(Debug, Eq)
+}
 
 ///|
 /// Deterministically ordered hierarchy index used by later semantic passes.
+#derive(Debug, Eq)
 pub(all) struct TypeHierarchyIndex {
   nodes : Array[ResolvedTypeHierarchy]
-} derive(Debug, Eq)
+}
 
 ///|
 fn hierarchy_identity_is(

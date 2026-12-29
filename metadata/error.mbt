@@ -1,11 +1,13 @@
 ///|
+#derive(Debug, Eq, Compare)
 pub(all) enum Severity {
   Warning
   Error
-} derive(Debug, Eq, Compare)
+}
 
 ///|
 /// Stable machine-readable metadata diagnostic.
+#derive(Debug, Eq)
 pub(all) struct Diagnostic {
   code : String
   phase : String
@@ -19,12 +21,13 @@ pub(all) struct Diagnostic {
   help : String
   details : Array[(String, String)]
   debug_localized_message : String?
-} derive(Debug, Eq)
+}
 
 ///|
+#derive(Debug)
 pub(all) suberror MetadataError {
   MetadataError(Diagnostic)
-} derive(Debug)
+}
 
 ///|
 fn[T] metadata_fail(

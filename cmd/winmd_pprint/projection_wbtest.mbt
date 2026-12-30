@@ -1,6 +1,6 @@
 ///|
 async fn test_projection() -> Projection {
-  let inventory = @fs.read_file("winmd/INVENTORY.json").text()
+  let inventory = @fs.read_text("winmd/INVENTORY.json")
   let profiles = @metadata.decode_inventory_profiles(inventory)
   let wanted = [
     "extras.winmd", "Microsoft.UI.Text.winmd", "Windows.winmd", "Windows.Win32.winmd",
@@ -22,7 +22,7 @@ async fn test_projection() -> Projection {
     } else {
       filename
     }
-    let bytes = @fs.read_file("winmd/\{filename}").binary()
+    let bytes = @fs.read_binary("winmd/\{filename}")
     models.push(
       @metadata.build_metadata_model(
         bytes,

@@ -261,9 +261,7 @@ async fn validate_output_module(
   if output_root.to_lower() == generator_root.to_lower() {
     fail("bindings output root must not be the generator module")
   }
-  let config = @bindgen.parse_bindings_module_config(
-    @fs.read_file(module_path).text(),
-  )
+  let config = @bindgen.parse_bindings_module_config(@fs.read_text(module_path))
   let source_root = @fs.realpath(path_join(output_root, config.source_root))
   if !path_is_within(output_root, source_root) {
     fail("bindings module source root escapes its module root")
@@ -277,13 +275,11 @@ async fn load_inventory_inputs(
 ) -> (Array[@bindgen.InventoryInput], Array[@metadata.MetadataModel]) {
   let resolved_inventory = @fs.realpath(inventory_path)
   let inventory_dir = path_dirname(resolved_inventory)
-  let entries = @bindgen.parse_inventory(
-    @fs.read_file(resolved_inventory).text(),
-  )
+  let entries = @bindgen.parse_inventory(@fs.read_text(resolved_inventory))
   let models : Array[@metadata.MetadataModel] = []
   for entry in entries {
     let input_path = path_join(inventory_dir, entry.filename)
-    let bytes = @fs.read_file(input_path).binary()
+    let bytes = @fs.read_binary(input_path)
     let actual_sha256 = @crypto.bytes_to_hex_string(@crypto.sha256(bytes))
     if actual_sha256 != entry.sha256 {
       fail(
@@ -321,7 +317,7 @@ async fn load_direct_inputs(
       fail("duplicate direct input basename \{filename}")
     }
     seen[filename] = ()
-    let bytes = @fs.read_file(input_path).binary()
+    let bytes = @fs.read_binary(input_path)
     let sha256 = @crypto.bytes_to_hex_string(@crypto.sha256(bytes))
     let entry : @bindgen.InventoryInput = {
       filename,
@@ -557,7 +553,7 @@ async fn load_generated_interfaces(
         if may_adopt {
           interfaces.push({
             relative_path,
-            content: @fs.read_file(full_path).text(),
+            content: @fs.read_text(full_path),
             kind: "interface",
           })
         }
@@ -581,10 +577,10 @@ async fn format_generated_sources(
   files : Array[@bindgen.GeneratedFile],
 ) -> Unit {
   let temporary_root = @fs.tmpdir(prefix="winmd-bindgen-format")
-  errdefer (@fs.rmdir(temporary_root, recursive=true) catch { _ => () })
-  @fs.write_file(
+  errdefer (@fs.remove(temporary_root, recursive=true) catch { _ => () })
+  @fs.write_binary(
     path_join(temporary_root, "moon.mod"),
-    @fs.read_file(path_join(source_root, "moon.mod")),
+    @fs.read_binary(path_join(source_root, "moon.mod")),
     create_mode=CreateOrTruncate,
   )
   for file in files {
@@ -596,26 +592,30 @@ async fn format_generated_sources(
     if !@fs.exists(parent) {
       @fs.mkdir(parent, recursive=true)
     }
-    @fs.write_file(target, file.content, create_mode=CreateOrTruncate)
+    @fs.write_text(target, file.content, create_mode=CreateOrTruncate)
   }
-  let (exit_code, output) = @process.collect_output_merged(
+  let result = @process.run(
     "moon",
     ["fmt"],
+    stdout=Collect,
+    stderr=DuplicateStdout,
     cwd=temporary_root,
     no_console_window=true,
   )
-  if exit_code != 0 {
-    fail("MoonBit formatter failed for generated sources:\n" + output.text())
+  if result.exit_code != 0 {
+    fail(
+      "MoonBit formatter failed for generated sources:\n" + result.stdout_text(),
+    )
   }
   for index, file in files {
     if generated_source_needs_format(file.relative_path) {
       files[index] = {
         ..file,
-        content: @fs.read_file(path_join(temporary_root, file.relative_path)).text(),
+        content: @fs.read_text(path_join(temporary_root, file.relative_path)),
       }
     }
   }
-  @fs.rmdir(temporary_root, recursive=true)
+  @fs.remove(temporary_root, recursive=true)
 }
 
 ///|
@@ -632,7 +632,7 @@ async fn check_generation_plan(
       mismatches.push("missing \{file.relative_path}")
       continue
     }
-    let actual = @fs.read_file(target).text()
+    let actual = @fs.read_text(target)
     if actual != file.content {
       mismatches.push("changed \{file.relative_path}")
     }
@@ -671,7 +671,7 @@ async fn stage_generation_plan(
     ".bindgen-staging-\{staging_digest(plan)}",
   )
   if @fs.exists(staging_root) {
-    @fs.rmdir(staging_root, recursive=true) catch {
+    @fs.remove(staging_root, recursive=true) catch {
       error =>
         fail(
           "could not clear staging directory \{staging_root}: " +
@@ -701,13 +701,13 @@ async fn stage_generation_plan(
           )
       }
     }
-    @fs.write_file(staged_path, file.content, create_mode=CreateOrTruncate) catch {
+    @fs.write_text(staged_path, file.content, create_mode=CreateOrTruncate) catch {
       error =>
         fail(
           "could not stage \{file.relative_path}: " + @debug.to_string(error),
         )
     }
-    if @fs.read_file(staged_path).text() != file.content {
+    if @fs.read_text(staged_path) != file.content {
       fail("staging validation failed for \{file.relative_path}")
     }
   }
@@ -724,7 +724,7 @@ async fn install_generation_plan(
   validate_managed_targets(plan.files)
   let staging_root = stage_generation_plan(source_root, plan)
   let expected = generated_file_map(plan.files)
-  errdefer (@fs.rmdir(staging_root, recursive=true) catch { _ => () })
+  errdefer (@fs.remove(staging_root, recursive=true) catch { _ => () })
   for file in plan.files {
     let staged_path = path_join(staging_root, file.relative_path)
     let target = path_join(source_root, file.relative_path)
@@ -740,14 +740,14 @@ async fn install_generation_plan(
       }
     }
   }
-  @fs.rmdir(staging_root, recursive=true)
+  @fs.remove(staging_root, recursive=true)
 }
 
 ///|
 async fn run() -> Unit {
   let args = parse_args(@env.args())
   if args.help {
-    @stdio.stdout.write(usage)
+    @stdio.stdout.text.write(usage)
     return
   }
   guard args.out is Some(out) else { fail("--out is required") }
@@ -756,15 +756,15 @@ async fn run() -> Unit {
   let universe = @metadata.build_resolved_universe(models)
   universe.require_no_blocking_unresolved()
   let profile = @bindgen.validate_profile_name(args.profile)
-  @stdio.stderr.write("bindgen: selecting x64 metadata variants\n")
+  @stdio.stderr.text.write("bindgen: selecting x64 metadata variants\n")
   let profile_selection = @bindgen.select_profile_variants(universe, profile)
   let universe = profile_selection.universe
-  @stdio.stderr.write("bindgen: indexing metadata\n")
+  @stdio.stderr.text.write("bindgen: indexing metadata\n")
   let index = @bindgen.build_bindgen_index(
     universe,
     profile_exclusions=profile_selection.exclusions,
   )
-  @stdio.stderr.write("bindgen: selecting projection closure\n")
+  @stdio.stderr.text.write("bindgen: selecting projection closure\n")
   let projected = @bindgen.project_index(
     index,
     universe,
@@ -772,10 +772,10 @@ async fn run() -> Unit {
     args.excludes,
     profile,
   )
-  @stdio.stderr.write("bindgen: lowering x64 ABI signatures\n")
+  @stdio.stderr.text.write("bindgen: lowering x64 ABI signatures\n")
   let projected = @bindgen.lower_projected_items(index, universe, projected)
   let projected = @bindgen.stabilize_api_names(projected)
-  @stdio.stderr.write("bindgen: emitting owner and facade sources\n")
+  @stdio.stderr.text.write("bindgen: emitting owner and facade sources\n")
   let emitted_files = @bindgen.emit_bindings(
     index,
     universe,
@@ -786,20 +786,22 @@ async fn run() -> Unit {
   for interface_file in load_generated_interfaces(source_root, emitted_files) {
     emitted_files.push(interface_file)
   }
-  @stdio.stderr.write("bindgen: assembling generation plan\n")
+  @stdio.stderr.text.write("bindgen: assembling generation plan\n")
   let plan = @bindgen.build_generation_plan(projected, emitted_files)
   let summary = projection_summary(
     inputs, index, projected, config, source_root,
   )
   match args.mode {
-    DryRun => @stdio.stdout.write(summary)
+    DryRun => @stdio.stdout.text.write(summary)
     Check => {
       check_generation_plan(source_root, plan)
-      @stdio.stdout.write(summary + "check=clean\n")
+      @stdio.stdout.text.write(summary + "check=clean\n")
     }
     Generate | Clean => {
       install_generation_plan(source_root, plan, args.mode == Clean)
-      @stdio.stdout.write(summary + "generated_files=\{plan.files.length()}\n")
+      @stdio.stdout.text.write(
+        summary + "generated_files=\{plan.files.length()}\n",
+      )
     }
   }
 }
@@ -808,7 +810,7 @@ async fn run() -> Unit {
 async fn main {
   try run() catch {
     error => {
-      @stdio.stderr.write("error: \{@debug.to_string(error)}\n")
+      @stdio.stderr.text.write("error: \{@debug.to_string(error)}\n")
       @sys.exit(1)
     }
   } noraise {

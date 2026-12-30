@@ -24,7 +24,6 @@ keywords = [ "winmd", "metadata", "windows" ]
 description = "A MoonBit parser and semantic model for Windows Metadata (WinMD) files."
 
 import {
-  "moonbitlang/async@0.22.11",
   "moonbitlang/x@0.5.6",
 }
 

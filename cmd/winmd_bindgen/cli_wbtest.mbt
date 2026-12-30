@@ -105,13 +105,13 @@ async fn write_cli_fixture(
   if !@fs.exists(parent) {
     @fs.mkdir(parent, recursive=true)
   }
-  @fs.write_file(target, content, create_mode=CreateOrTruncate)
+  @fs.write_text(target, content, create_mode=CreateOrTruncate)
 }
 
 ///|
 async test "clean removes stale generated files without touching maintained sources" {
   let root = @fs.tmpdir(prefix="winmd-bindgen-clean-test")
-  errdefer (@fs.rmdir(root, recursive=true) catch { _ => () })
+  errdefer (@fs.remove(root, recursive=true) catch { _ => () })
   write_cli_fixture(root, "windows/stale.mbt", "stale\n")
   write_cli_fixture(root, "runtime/core/types.mbt", "runtime\n")
   write_cli_fixture(
@@ -133,18 +133,18 @@ async test "clean removes stale generated files without touching maintained sour
   let plan : @bindgen.GenerationPlan = { files: [current, runtime_interface], }
   install_generation_plan(root, plan, true)
   assert_eq(
-    @fs.read_file(path_join(root, current.relative_path)).text(),
+    @fs.read_text(path_join(root, current.relative_path)),
     current.content,
   )
   assert_true(!@fs.exists(path_join(root, "windows/stale.mbt")))
   assert_true(!@fs.exists(path_join(root, "runtime/orphan/pkg.generated.mbti")))
   assert_eq(
-    @fs.read_file(path_join(root, "runtime/core/types.mbt")).text(),
+    @fs.read_text(path_join(root, "runtime/core/types.mbt")),
     "runtime\n",
   )
   assert_eq(
-    @fs.read_file(path_join(root, "integration_tests/synchronization_test.mbt")).text(),
+    @fs.read_text(path_join(root, "integration_tests/synchronization_test.mbt")),
     "integration tests\n",
   )
-  @fs.rmdir(root, recursive=true)
+  @fs.remove(root, recursive=true)
 }

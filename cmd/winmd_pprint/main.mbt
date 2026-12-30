@@ -215,12 +215,12 @@ fn inventory_entries(text : String) -> Array[InventoryEntry] raise {
 ///|
 async fn build_projection(repo_root : String) -> Projection {
   let inventory_path = path_join(repo_root, "winmd/INVENTORY.json")
-  let inventory_text = @fs.read_file(inventory_path).text()
+  let inventory_text = @fs.read_text(inventory_path)
   let entries = inventory_entries(inventory_text)
   let models : Array[@metadata.MetadataModel] = []
   for entry in entries {
     let file_path = path_join(repo_root, "winmd/\{entry.filename}")
-    let bytes = @fs.read_file(file_path).binary()
+    let bytes = @fs.read_binary(file_path)
     let actual_sha256 = @crypto.bytes_to_hex_string(@crypto.sha256(bytes))
     if actual_sha256 != entry.sha256 {
       fail(
@@ -250,7 +250,7 @@ async fn build_projection(repo_root : String) -> Projection {
 async fn run() -> Unit {
   let args = parse_args(@env.args())
   match args.mode {
-    None => @stdio.stdout.write(usage)
+    None => @stdio.stdout.text.write(usage)
     Some(mode) => {
       let repo_root = resolve_repo_root(args.repo_root)
       let projection = build_projection(repo_root)
@@ -259,7 +259,7 @@ async fn run() -> Unit {
         Dump(file, section, chunk) =>
           projection.dump_text(file~, section~, chunk~)
       }
-      @stdio.stdout.write(output)
+      @stdio.stdout.text.write(output)
     }
   }
 }
@@ -268,7 +268,7 @@ async fn run() -> Unit {
 async fn main {
   try run() catch {
     error => {
-      @stdio.stderr.write("error: \{@debug.to_string(error)}\n")
+      @stdio.stderr.text.write("error: \{@debug.to_string(error)}\n")
       @sys.exit(1)
     }
   } noraise {

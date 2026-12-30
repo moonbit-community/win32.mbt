@@ -98,7 +98,7 @@ async fn semantics_fixture_model() -> MetadataModel {
 
 ///|
 async fn fixture_bytes(name : String) -> Bytes {
-  @fs.read_file("metadata/testdata/\{name}").binary()
+  @fs.read_binary("metadata/testdata/\{name}")
 }
 
 ///|
@@ -897,7 +897,7 @@ async test "method_semantics::rejects malformed roles and MethodImpl cycles" {
 async test "method_semantics::vendored MethodDef body is present in the member index" {
   let filename = "Windows.winmd"
   let model = build_metadata_model(
-    @fs.read_file("winmd/\{filename}").binary(),
+    @fs.read_binary("winmd/\{filename}"),
     filename,
     "vendored-sha256",
     WinRtMetadata,
@@ -1341,7 +1341,7 @@ async test "pinvoke::rejects duplicate, orphan, missing scope/map, and empty imp
 
 ///|
 async test "pinvoke::vendored CreateEventW comes from ImplMap and ModuleRef" {
-  let bytes = @fs.read_file("winmd/Windows.Win32.winmd").binary()
+  let bytes = @fs.read_binary("winmd/Windows.Win32.winmd")
   let (_, _, root) = parse_winmd(bytes)
   let tables = parse_tables(root)
   let heaps = build_heaps(root, tables~)
@@ -2084,7 +2084,7 @@ async test "validation::inventory profile is the sole validator selector" {
 ///|
 async test "winmd_sample::representative containers expose streams, tables, and heaps" {
   for filename in ["Windows.Win32.winmd", "Windows.winmd"] {
-    let bytes = @fs.read_file("winmd/\{filename}").binary()
+    let bytes = @fs.read_binary("winmd/\{filename}")
     try {
       let (_, _, root) = parse_winmd(bytes)
       assert_true(root.streams.length() > 0)
@@ -2120,7 +2120,7 @@ async test "winmd_sample::representative containers expose streams, tables, and 
 ///|
 async test "winmd_sample::representative Win32 and WinRT metadata retain raw shapes" {
   let win32 = build_metadata_model(
-    @fs.read_file("winmd/Windows.Win32.winmd").binary(),
+    @fs.read_binary("winmd/Windows.Win32.winmd"),
     "Windows.Win32.winmd",
     "vendored-sha256",
     CliWin32Metadata,
@@ -2158,7 +2158,7 @@ async test "winmd_sample::representative Win32 and WinRT metadata retain raw sha
   assert_true(found_iinspectable)
 
   let windows = build_metadata_model(
-    @fs.read_file("winmd/Windows.winmd").binary(),
+    @fs.read_binary("winmd/Windows.winmd"),
     "Windows.winmd",
     "vendored-sha256",
     WinRtMetadata,
@@ -2352,7 +2352,7 @@ async test "winmd_sample::representative Win32 and WinRT metadata retain raw sha
 async test "winmd_semantics::advanced WinRT semantics remain stable" {
   let filename = "Windows.winmd"
   let model = build_metadata_model(
-    @fs.read_file("winmd/\{filename}").binary(),
+    @fs.read_binary("winmd/\{filename}"),
     filename,
     "vendored-sha256",
     WinRtMetadata,

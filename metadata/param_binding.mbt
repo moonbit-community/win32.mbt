@@ -1,5 +1,6 @@
 ///|
 /// Optional metadata attached to one exact Param.Sequence value.
+#derive(Debug, Eq)
 pub(all) struct RawParamMetadata {
   rid : Int32
   sequence : Int32
@@ -8,22 +9,24 @@ pub(all) struct RawParamMetadata {
   constant : RawConstantAssociation?
   marshal : RawFieldMarshal?
   custom_attributes : Array[RawCustomAttributeAssociation]
-} derive(Debug, Eq)
+}
 
 ///|
 /// A signature slot always exists even when its optional Param row is absent.
+#derive(Debug, Eq)
 pub(all) struct MethodParamSlot {
   sequence : Int32
   signature : TypeSignature
   metadata : RawParamMetadata?
-} derive(Debug, Eq)
+}
 
 ///|
+#derive(Debug, Eq)
 pub(all) struct MethodParamBinding {
   return_signature : TypeSignature
   return_metadata : RawParamMetadata?
   parameters : Array[MethodParamSlot]
-} derive(Debug, Eq)
+}
 
 ///|
 fn decode_param_row_metadata(

@@ -1377,7 +1377,7 @@ pub fn build_bindgen_index(
     if to_order != 0 {
       return to_order
     }
-    let kind_order = left.kind.compare(right.kind)
+    let kind_order = Compare::compare(left.kind, right.kind)
     if kind_order != 0 {
       kind_order
     } else {

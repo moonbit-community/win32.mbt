@@ -1,24 +1,28 @@
 ///|
+#derive(Debug, Eq)
 pub(all) enum PeKind {
   Pe32
   Pe32Plus
-} derive(Debug, Eq)
+}
 
 ///|
+#derive(Debug, Eq)
 pub(all) struct FileSpan {
   offset : Int32
   size : Int32
-} derive(Debug, Eq)
+}
 
 ///|
+#derive(Debug, Eq)
 pub(all) struct PeSection {
   virtual_size : UInt32
   virtual_address : UInt32
   raw_size : UInt32
   raw_offset : UInt32
-} derive(Debug, Eq)
+}
 
 ///|
+#derive(Debug, Eq)
 pub(all) struct PeImage {
   data : Bytes
   kind : PeKind
@@ -27,7 +31,7 @@ pub(all) struct PeImage {
   data_directory_offset : Int32
   number_of_rva_and_sizes : UInt32
   sections : Array[PeSection]
-} derive(Debug, Eq)
+}
 
 ///|
 fn uint_to_file_offset(

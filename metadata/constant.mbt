@@ -1,4 +1,5 @@
 ///|
+#derive(Debug, Eq)
 pub(all) enum ConstantValue {
   NullConstant
   BoolConstant(Bool)
@@ -14,7 +15,7 @@ pub(all) enum ConstantValue {
   R4Bits(UInt32)
   R8Bits(UInt64)
   StringConstant(String)
-} derive(Debug, Eq)
+}
 
 ///|
 fn require_constant_size(

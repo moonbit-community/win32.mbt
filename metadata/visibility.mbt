@@ -1,11 +1,12 @@
 ///|
+#derive(Debug, Eq, Compare)
 pub(all) enum WinRtMemberVisibility {
   OrdinaryPublicMember
   ProtectedMember
   OverridableMember
   ProtectedOverridableMember
   MetadataNonPublicMember
-} derive(Debug, Eq, Compare)
+}
 
 ///|
 /// Protected members never enter the ordinary public projection by accident.

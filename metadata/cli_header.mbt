@@ -1,4 +1,5 @@
 ///|
+#derive(Debug, Eq)
 pub(all) struct CliHeader {
   header_span : FileSpan
   header_size : UInt32
@@ -8,7 +9,7 @@ pub(all) struct CliHeader {
   metadata_rva : UInt32
   metadata_size : UInt32
   metadata_span : FileSpan
-} derive(Debug, Eq)
+}
 
 ///|
 /// Locate and validate IMAGE_COR20_HEADER and its metadata root span.

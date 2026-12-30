@@ -1,18 +1,21 @@
 ///|
+#derive(Debug, Eq, Compare)
 pub(all) enum RuntimeFactoryKind {
   ActivatableRuntimeFactory
   StaticRuntimeFactory
   ComposableRuntimeFactory
-} derive(Debug, Eq, Compare)
+}
 
 ///|
+#derive(Debug, Eq)
 pub(all) struct RuntimeFactoryExposure {
   kind : RuntimeFactoryKind
   factory_type : TypeIdentity?
   semantic : SemanticCustomAttribute
-} derive(Debug, Eq)
+}
 
 ///|
+#derive(Debug, Eq)
 pub(all) struct ResolvedRuntimeInterface {
   source : SourceToken
   reference : ResolvedTypeReference
@@ -21,9 +24,10 @@ pub(all) struct ResolvedRuntimeInterface {
   exclusive_owner : TypeIdentity?
   direct_availability : Array[AvailabilityConstraint]
   interface_availability : Array[AvailabilityConstraint]
-} derive(Debug, Eq)
+}
 
 ///|
+#derive(Debug, Eq)
 pub(all) struct ResolvedRuntimeClassVariant {
   model_index : Int32
   type_index : Int32
@@ -36,18 +40,20 @@ pub(all) struct ResolvedRuntimeClassVariant {
   marshaling_behavior : SemanticCustomAttribute?
   threading : SemanticCustomAttribute?
   availability : Array[AvailabilityConstraint]
-} derive(Debug, Eq)
+}
 
 ///|
+#derive(Debug, Eq)
 pub(all) struct ResolvedRuntimeClass {
   identity : TypeIdentity
   variants : Array[ResolvedRuntimeClassVariant]
-} derive(Debug, Eq)
+}
 
 ///|
+#derive(Debug, Eq)
 pub(all) struct RuntimeClassIndex {
   classes : Array[ResolvedRuntimeClass]
-} derive(Debug, Eq)
+}
 
 ///|
 fn runtime_reference_key(
@@ -164,7 +170,7 @@ fn runtime_factories(
     }
   }
   output.sort_by((left, right) => {
-    let kind_order = left.kind.compare(right.kind)
+    let kind_order = Compare::compare(left.kind, right.kind)
     if kind_order != 0 {
       kind_order
     } else {

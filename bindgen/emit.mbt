@@ -1766,7 +1766,7 @@ fn type_owner_declaration(
             convention,
             callback_name,
             parameters,
-            return_type
+            return_type,
           ) =>
             match
               callback_func_ref_source(
@@ -2072,7 +2072,7 @@ fn runtime_class_factory_method_declaration(
   }
   guard indexed_by_key.get(target_key)
     is Some(
-      { location: IndexedMethod(model_index, type_index, method_index), .. }
+      { location: IndexedMethod(model_index, type_index, method_index), .. },
     ) else {
     return bindgen_fail("factory class method target is not a method")
   }
@@ -2197,7 +2197,7 @@ fn runtime_class_method_owner_declaration(
       class_index,
       variant_index,
       factory_index,
-      target_method_key
+      target_method_key,
     ) else {
     return ""
   }
@@ -3101,7 +3101,7 @@ fn owner_type_dependency_aliases(
   for item in owner_items {
     match indexed_by_key.get(item.identity.canonical_key) {
       Some(
-        { location: IndexedType(_, _), type_category: StructMetadataType, .. }
+        { location: IndexedType(_, _), type_category: StructMetadataType, .. },
       ) => {
         let layout = aggregate_layout(
           universe,
@@ -3351,7 +3351,7 @@ pub fn emit_bindings(
               {
                 location: IndexedMethod(model_index, type_index, method_index),
                 ..
-              }
+              },
             ) {
             call_items.push(
               (
@@ -3377,7 +3377,7 @@ pub fn emit_bindings(
               {
                 location: IndexedMethod(model_index, type_index, method_index),
                 ..
-              }
+              },
             ) else {
             return bindgen_fail(
               "RuntimeClass instance call is missing its ABI target",

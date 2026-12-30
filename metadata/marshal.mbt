@@ -1,5 +1,6 @@
 ///|
 /// ECMA-335 native marshaling kinds used by Windows metadata.
+#derive(Debug, Eq)
 pub(all) enum NativeType {
   NativeVoid
   NativeBoolean
@@ -41,31 +42,34 @@ pub(all) enum NativeType {
   NativeFixedArray(FixedArrayMarshal)
   NativeArray(ArrayMarshal)
   KnownUnsupported(Int32, Bytes)
-} derive(Debug, Eq)
+}
 
 ///|
 /// ARRAY preserves all four optional fields independently.
+#derive(Debug, Eq)
 pub(all) struct ArrayMarshal {
   element_type : NativeType?
   parameter_number : Int32?
   element_multiplier : Int32?
   constant_elements : Int32?
-} derive(Debug, Eq)
+}
 
 ///|
 /// FIXEDARRAY/ByValArray has a required element count and optional subtype.
+#derive(Debug, Eq)
 pub(all) struct FixedArrayMarshal {
   element_count : Int32
   element_type : NativeType?
-} derive(Debug, Eq)
+}
 
 ///|
 /// Raw-model hook that attaches a decoded FieldMarshal row to its exact owner.
+#derive(Debug, Eq)
 pub(all) struct RawFieldMarshal {
   row_rid : Int32
   owner : DecodedIndex
   native_type : NativeType
-} derive(Debug, Eq)
+}
 
 ///|
 fn marshal_count(

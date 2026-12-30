@@ -10,12 +10,13 @@ let usage : String =
   #|
 
 ///|
+#derive(Eq)
 priv enum OutputMode {
   Generate
   Clean
   Check
   DryRun
-} derive(Eq)
+}
 
 ///|
 priv struct DirectInput {
@@ -580,46 +581,38 @@ async fn format_generated_sources(
   files : Array[@bindgen.GeneratedFile],
 ) -> Unit {
   let temporary_root = @fs.tmpdir(prefix="winmd-bindgen-format")
-  try {
-    @fs.write_file(
-      path_join(temporary_root, "moon.mod"),
-      @fs.read_file(path_join(source_root, "moon.mod")),
-      create_mode=CreateOrTruncate,
-    )
-    for file in files {
-      if !generated_source_needs_format(file.relative_path) {
-        continue
-      }
-      let target = path_join(temporary_root, file.relative_path)
-      let parent = path_dirname(target)
-      if !@fs.exists(parent) {
-        @fs.mkdir(parent, recursive=true)
-      }
-      @fs.write_file(target, file.content, create_mode=CreateOrTruncate)
+  errdefer (@fs.rmdir(temporary_root, recursive=true) catch { _ => () })
+  @fs.write_file(
+    path_join(temporary_root, "moon.mod"),
+    @fs.read_file(path_join(source_root, "moon.mod")),
+    create_mode=CreateOrTruncate,
+  )
+  for file in files {
+    if !generated_source_needs_format(file.relative_path) {
+      continue
     }
-    let (exit_code, output) = @process.collect_output_merged(
-      "moon",
-      ["fmt"],
-      cwd=temporary_root,
-      no_console_window=true,
-    )
-    if exit_code != 0 {
-      fail("MoonBit formatter failed for generated sources:\n" + output.text())
+    let target = path_join(temporary_root, file.relative_path)
+    let parent = path_dirname(target)
+    if !@fs.exists(parent) {
+      @fs.mkdir(parent, recursive=true)
     }
-    for index, file in files {
-      if generated_source_needs_format(file.relative_path) {
-        files[index] = {
-          ..file,
-          content: @fs.read_file(path_join(temporary_root, file.relative_path)).text(),
-        }
+    @fs.write_file(target, file.content, create_mode=CreateOrTruncate)
+  }
+  let (exit_code, output) = @process.collect_output_merged(
+    "moon",
+    ["fmt"],
+    cwd=temporary_root,
+    no_console_window=true,
+  )
+  if exit_code != 0 {
+    fail("MoonBit formatter failed for generated sources:\n" + output.text())
+  }
+  for index, file in files {
+    if generated_source_needs_format(file.relative_path) {
+      files[index] = {
+        ..file,
+        content: @fs.read_file(path_join(temporary_root, file.relative_path)).text(),
       }
-    }
-  } catch {
-    error => {
-      @fs.rmdir(temporary_root, recursive=true) catch {
-        _ => ()
-      }
-      raise error
     }
   }
   @fs.rmdir(temporary_root, recursive=true)
@@ -731,28 +724,20 @@ async fn install_generation_plan(
   validate_managed_targets(plan.files)
   let staging_root = stage_generation_plan(source_root, plan)
   let expected = generated_file_map(plan.files)
-  try {
-    for file in plan.files {
-      let staged_path = path_join(staging_root, file.relative_path)
-      let target = path_join(source_root, file.relative_path)
-      if !@fs.exists(path_dirname(target)) {
-        @fs.mkdir(path_dirname(target), recursive=true)
-      }
-      @fs.rename(staged_path, target, replace=true)
+  errdefer (@fs.rmdir(staging_root, recursive=true) catch { _ => () })
+  for file in plan.files {
+    let staged_path = path_join(staging_root, file.relative_path)
+    let target = path_join(source_root, file.relative_path)
+    if !@fs.exists(path_dirname(target)) {
+      @fs.mkdir(path_dirname(target), recursive=true)
     }
-    if clean {
-      for path in old_paths {
-        if !expected.contains(path) && @fs.exists(path_join(source_root, path)) {
-          @fs.remove(path_join(source_root, path))
-        }
+    @fs.rename(staged_path, target, replace=true)
+  }
+  if clean {
+    for path in old_paths {
+      if !expected.contains(path) && @fs.exists(path_join(source_root, path)) {
+        @fs.remove(path_join(source_root, path))
       }
-    }
-  } catch {
-    error => {
-      @fs.rmdir(staging_root, recursive=true) catch {
-        _ => ()
-      }
-      raise error
     }
   }
   @fs.rmdir(staging_root, recursive=true)

@@ -1,0 +1,979 @@
+----
+import {
+  "moonbitlang/core/async",
+  "moonbitlang/core/async/fs",
+  "moonbitlang/core/async/process",
+  "moonbitlang/core/async/stdio",
+  "moonbitlang/core/buffer",
+  "moonbitlang/core/crypto/sha256",
+  "moonbitlang/core/debug",
+  "moonbitlang/core/encoding/hex",
+  "moonbitlang/core/encoding/utf8",
+  "moonbitlang/core/env",
+  "moonbitlang/core/json",
+  "moonbitlang/core/path",
+  "moonbitlang/core/set",
+}
+----
+
+///|
+const DIGEST_MARKER : Bytes = b"digest-v1\n"
+
+///|
+const MAX_INT64 : Int64 = 9223372036854775807L
+
+///|
+priv suberror CompareError {
+  CompareError(String)
+}
+
+///|
+priv struct CommandResult {
+  name : String
+  command : String
+  args : Array[String]
+  stdout : Bytes
+}
+
+///|
+priv struct DigestRecord {
+  file : String
+  record_count : Int64
+  sha256 : String
+}
+
+///|
+priv struct ComparisonStats {
+  file_digest_count : Int32
+  total_record_count : Int64
+}
+
+///|
+fn[T] fail_compare(message : String) -> T raise CompareError {
+  raise CompareError(message)
+}
+
+///|
+fn json_quote(value : String) -> String {
+  Json::string(value).stringify()
+}
+
+///|
+fn command_text(command : String, args : Array[String]) -> String {
+  let parts : Array[String] = [json_quote(command)]
+  for arg in args {
+    parts.push(json_quote(arg))
+  }
+  parts.join(" ")
+}
+
+///|
+async fn run_command(
+  name : String,
+  command : String,
+  args : Array[String],
+  cwd : String,
+) -> CommandResult raise CompareError {
+  let result = @process.run(
+    command,
+    args,
+    cwd~,
+    stdin=Empty,
+    stdout=Collect,
+    stderr=Collect,
+    no_console_window=true,
+    accepted_exit_code=_ => true,
+  ) catch {
+    err =>
+      fail_compare(
+        "\{name} could not start: \{err}\ncommand: \{command_text(command, args)}",
+      )
+  }
+  if result.exit_code != 0 {
+    let stderr_text = @utf8.decode_lossy(result.stderr_binary())
+    fail_compare(
+      "\{name} failed with exit code \{result.exit_code}\n" +
+      "command: \{command_text(command, args)}\n" +
+      "stderr: \{json_quote(stderr_text)}",
+    )
+  }
+  { name, command, args, stdout: result.stdout_binary(), }
+}
+
+///|
+fn is_ascii_digit(ch : Char) -> Bool {
+  ch >= '0' && ch <= '9'
+}
+
+///|
+fn is_lowercase_hex_char(ch : Char) -> Bool {
+  (ch >= '0' && ch <= '9') || (ch >= 'a' && ch <= 'f')
+}
+
+///|
+fn is_lowercase_hex(text : StringView) -> Bool {
+  if text.is_empty() {
+    return false
+  }
+  for ch in text {
+    if !is_lowercase_hex_char(ch) {
+      return false
+    }
+  }
+  true
+}
+
+///|
+fn is_sha256_hex(text : StringView) -> Bool {
+  text.length() == 64 && is_lowercase_hex(text)
+}
+
+///|
+fn parse_decimal(
+  text : StringView,
+  context : String,
+) -> Int64 raise CompareError {
+  let chars = text.to_array()
+  if chars.is_empty() {
+    fail_compare("\{context} is not a canonical nonnegative decimal")
+  }
+  if chars.length() == 1 {
+    if !is_ascii_digit(chars[0]) {
+      fail_compare("\{context} is not a canonical nonnegative decimal")
+    }
+    return (chars[0].to_int() - '0'.to_int()).to_int64()
+  }
+  if chars[0] < '1' || chars[0] > '9' {
+    fail_compare("\{context} is not a canonical nonnegative decimal")
+  }
+  for ch in chars {
+    if !is_ascii_digit(ch) {
+      fail_compare("\{context} is not a canonical nonnegative decimal")
+    }
+  }
+  let mut value = 0L
+  for ch in chars {
+    let digit = (ch.to_int() - '0'.to_int()).to_int64()
+    if value > (MAX_INT64 - digit) / 10L {
+      fail_compare("\{context} is outside the 64-bit signed integer range")
+    }
+    value = value * 10L + digit
+  }
+  value
+}
+
+///|
+fn decode_file(
+  encoded : StringView,
+  context : String,
+) -> String raise CompareError {
+  if !is_lowercase_hex(encoded) {
+    fail_compare("\{context} has an invalid lowercase hexadecimal filename")
+  }
+  if encoded.length() % 2 != 0 {
+    fail_compare("\{context} has an odd-length encoded filename")
+  }
+  let bytes = @hex.decode(encoded) catch {
+    _ =>
+      fail_compare("\{context} has an invalid lowercase hexadecimal filename")
+  }
+  let file = @utf8.decode(bytes) catch {
+    _ => fail_compare("\{context} has an invalid UTF-8 filename")
+  }
+  if @utf8.encode(file) != bytes {
+    fail_compare("\{context} has an invalid UTF-8 filename")
+  }
+  file
+}
+
+///|
+fn validate_expected_file(
+  expected_file : String,
+  context : String,
+) -> Unit raise CompareError {
+  if expected_file.is_empty() {
+    fail_compare("\{context} is not a non-empty filename")
+  }
+}
+
+///|
+fn validate_inventory_files(
+  files : Array[String],
+  context : String,
+) -> Unit raise CompareError {
+  let seen : @set.Set[String] = @set.Set([])
+  for index, file in files {
+    validate_expected_file(file, "\{context} entry \{index}")
+    if seen.contains(file) {
+      fail_compare("\{context} duplicates filename \{json_quote(file)}")
+    }
+    seen.insert(file)
+  }
+}
+
+///|
+fn bytes_contains(bytes : Bytes, target : Byte) -> Bool {
+  for byte in bytes {
+    if byte == target {
+      return true
+    }
+  }
+  false
+}
+
+///|
+fn protocol_lines(result : CommandResult) -> Array[String] raise CompareError {
+  let stdout = result.stdout
+  let name = result.name
+  if stdout.length() == 0 {
+    fail_compare("\{name} succeeded with empty stdout")
+  }
+  if bytes_contains(stdout, b'\r') {
+    fail_compare("\{name} stdout contains CR; the protocol requires raw LF")
+  }
+  if stdout[stdout.length() - 1] != b'\n' {
+    fail_compare("\{name} stdout does not end in a raw LF byte")
+  }
+  if stdout.length() < DIGEST_MARKER.length() ||
+    stdout[:DIGEST_MARKER.length()] != DIGEST_MARKER[:] {
+    fail_compare("\{name} stdout does not start with the digest-v1 LF marker")
+  }
+  let body = stdout[DIGEST_MARKER.length():]
+  let text = @utf8.decode(body) catch {
+    _ => fail_compare("\{name} stdout contains invalid UTF-8")
+  }
+  if @utf8.encode(text)[:] != body {
+    fail_compare("\{name} stdout contains invalid UTF-8")
+  }
+  if body.length() == 0 {
+    return []
+  }
+  let without_trailing_lf = text[:text.length() - 1]
+  let lines : Array[String] = []
+  for part in without_trailing_lf.split("\n") {
+    lines.push(part.to_owned())
+  }
+  lines
+}
+
+///|
+fn parse_digest_record(
+  result : CommandResult,
+  line : String,
+  expected_file : String,
+) -> DigestRecord raise CompareError {
+  let name = result.name
+  let context = "\{name} digest record"
+  let parts : Array[StringView] = []
+  for part in line.split("|") {
+    parts.push(part)
+  }
+  guard parts.length() == 4 &&
+    parts[0] == "digest" &&
+    parts[1].has_prefix("f=") &&
+    parts[2].has_prefix("records=") &&
+    parts[3].has_prefix("sha256=") else {
+    fail_compare("\{context} is malformed: \{json_quote(line)}")
+  }
+  let encoded_file = parts[1][2:]
+  let records_text = parts[2][8:]
+  let digest = parts[3][7:]
+  let file = decode_file(encoded_file, context)
+  let record_count = parse_decimal(records_text, "\{context} records")
+  if !is_sha256_hex(digest) {
+    fail_compare("\{context} has an invalid lowercase SHA-256 digest")
+  }
+  if file != expected_file {
+    fail_compare(
+      "\{name} emitted a digest for \{json_quote(file)}; " +
+      "expected \{json_quote(expected_file)}",
+    )
+  }
+  { file, record_count, sha256: digest.to_owned(), }
+}
+
+///|
+fn validate_inventory_protocol(
+  result : CommandResult,
+  expected_files : Array[String],
+) -> Array[DigestRecord] raise CompareError {
+  validate_inventory_files(expected_files, "expected inventory")
+  let lines = protocol_lines(result)
+  if lines.length() != expected_files.length() {
+    fail_compare(
+      "\{result.name} emitted \{lines.length()} digest records; expected " +
+      "\{expected_files.length()} inventory records",
+    )
+  }
+  let records : Array[DigestRecord] = []
+  for index, expected_file in expected_files {
+    records.push(parse_digest_record(result, lines[index], expected_file))
+  }
+  records
+}
+
+///|
+fn sha256_hex(bytes : Bytes) -> String {
+  @hex.encode(@sha256.sum256(bytes))
+}
+
+///|
+fn first_difference(left : Bytes, right : Bytes) -> Int32 {
+  let shared = if left.length() < right.length() {
+    left.length()
+  } else {
+    right.length()
+  }
+  for index in 0..<shared {
+    if left[index] != right[index] {
+      return index
+    }
+  }
+  if left.length() == right.length() {
+    -1
+  } else {
+    shared
+  }
+}
+
+///|
+fn line_column(bytes : Bytes, offset : Int32) -> (Int32, Int32) {
+  let limit = if offset < bytes.length() { offset } else { bytes.length() }
+  let mut line = 1
+  let mut column = 1
+  for index in 0..<limit {
+    if bytes[index] == b'\n' {
+      line += 1
+      column = 1
+    } else {
+      column += 1
+    }
+  }
+  (line, column)
+}
+
+///|
+fn escaped_line(bytes : Bytes, offset : Int32) -> String {
+  if offset >= bytes.length() {
+    return "<EOF>"
+  }
+  let mut start = offset
+  while start > 0 && bytes[start - 1] != b'\n' {
+    start -= 1
+  }
+  let mut end = offset
+  while end < bytes.length() && bytes[end] != b'\n' {
+    end += 1
+  }
+  json_quote(@utf8.decode_lossy(bytes[start:end]))
+}
+
+///|
+fn mismatch_report(
+  rust : CommandResult,
+  moon : CommandResult,
+  offset : Int32,
+  expected_file : String,
+  inventory_index : Int32,
+) -> String {
+  let (line, column) = line_column(rust.stdout, offset)
+  [
+    "stdout differs at byte \{offset} (line \{line}, column \{column}; line/column are 1-based)",
+    "Digest file: \{json_quote(expected_file)} (inventory index \{inventory_index})",
+    "Rust: length=\{rust.stdout.length()}, sha256=\{sha256_hex(rust.stdout)}",
+    "MoonBit: length=\{moon.stdout.length()}, sha256=\{sha256_hex(moon.stdout)}",
+    "Rust line: \{escaped_line(rust.stdout, offset)}",
+    "MoonBit line: \{escaped_line(moon.stdout, offset)}",
+    "Rust reproduction: \{command_text(rust.command, rust.args)}",
+    "MoonBit reproduction: \{command_text(moon.command, moon.args)}",
+  ].join("\n")
+}
+
+///|
+fn compare_inventory_protocols(
+  rust : CommandResult,
+  moon : CommandResult,
+  expected_files : Array[String],
+) -> ComparisonStats raise CompareError {
+  let rust_records = validate_inventory_protocol(rust, expected_files)
+  validate_inventory_protocol(moon, expected_files) |> ignore
+  let offset = first_difference(rust.stdout, moon.stdout)
+  if offset >= 0 {
+    let (line, _) = line_column(rust.stdout, offset)
+    let raw_index = line - 2
+    let inventory_index = if raw_index < 0 {
+      0
+    } else if raw_index >= expected_files.length() {
+      expected_files.length() - 1
+    } else {
+      raw_index
+    }
+    fail_compare(
+      mismatch_report(
+        rust,
+        moon,
+        offset,
+        expected_files[inventory_index],
+        inventory_index,
+      ),
+    )
+  }
+  let mut total_record_count = 0L
+  for record in rust_records {
+    if total_record_count > MAX_INT64 - record.record_count {
+      fail_compare(
+        "total canonical record count exceeds the 64-bit signed integer range",
+      )
+    }
+    total_record_count += record.record_count
+  }
+  { file_digest_count: rust_records.length(), total_record_count, }
+}
+
+///|
+async fn read_inventory_files(
+  inventory_path : String,
+) -> Array[String] raise CompareError {
+  let text = @fs.read_text(inventory_path) catch {
+    err => fail_compare("could not read \{inventory_path}: \{err}")
+  }
+  let inventory = @json.parse(text) catch {
+    err => fail_compare("could not read \{inventory_path}: \{err}")
+  }
+  guard inventory is { "files": Array(entries), .. } else {
+    fail_compare("\{inventory_path} does not contain a files array")
+  }
+  let files : Array[String] = []
+  for index, entry in entries {
+    guard entry is { "filename": String(filename), .. } && !filename.is_empty() else {
+      fail_compare(
+        "\{inventory_path} files[\{index}] has no non-empty filename",
+      )
+    }
+    files.push(filename)
+  }
+  validate_inventory_files(files, inventory_path)
+  files
+}
+
+///|
+fn ancestor_dirs(start : @path.Path) -> Array[@path.Path] {
+  let dirs : Array[@path.Path] = []
+  let mut current = start
+  for ;; {
+    let text = current.to_string()
+    dirs.push(current)
+    let parent = current.dirname()
+    let parent_text = parent.to_string()
+    if parent_text.is_empty() || parent_text == text {
+      break
+    }
+    current = parent
+  }
+  dirs
+}
+
+///|
+async fn find_repo_root_from(
+  starts : Array[@path.Path],
+) -> String? raise CompareError {
+  let seen : @set.Set[String] = @set.Set([])
+  for start in starts {
+    for candidate in ancestor_dirs(start) {
+      let key = candidate.to_string()
+      if seen.contains(key) {
+        continue
+      }
+      seen.insert(key)
+      let inventory = (candidate /
+      @path.Path("winmd") /
+      @path.Path("INVENTORY.json")).to_string()
+      let exists = @fs.exists(inventory) catch { _ => false }
+      if exists {
+        let resolved = @fs.realpath(key) catch {
+          err => fail_compare("could not resolve repository root: \{err}")
+        }
+        return Some(resolved)
+      }
+    }
+  }
+  None
+}
+
+///|
+async fn find_repo_root() -> String raise CompareError {
+  let starts : Array[@path.Path] = []
+  let args = @env.args()
+  if !args.is_empty() && !args[0].is_empty() {
+    let exe_path = @path.Path(args[0]).resolve() catch {
+      _ => @path.Path(args[0])
+    }
+    starts.push(exe_path.dirname())
+  }
+  let cwd = @env.current_dir().unwrap_or(".")
+  let cwd_path = @path.Path(cwd).resolve() catch { _ => @path.Path(cwd) }
+  starts.push(cwd_path)
+  match find_repo_root_from(starts) {
+    Some(root) => root
+    None =>
+      fail_compare(
+        "could not locate winmd/INVENTORY.json from executable path or current directory \{cwd}",
+      )
+  }
+}
+
+///|
+async fn run_main() -> Unit raise CompareError {
+  if @env.args().length() != 1 {
+    fail_compare(
+      "tools/compare_dump.mbtx does not accept command-line arguments",
+    )
+  }
+  let repo_root = find_repo_root()
+  let inventory_path = (@path.Path(repo_root) /
+  @path.Path("winmd") /
+  @path.Path("INVENTORY.json")).to_string()
+  let inventory_files = read_inventory_files(inventory_path)
+  let manifest_path = (@path.Path(repo_root) /
+  @path.Path("tools") /
+  @path.Path("winmd_pprint_rs") /
+  @path.Path("Cargo.toml")).to_string()
+  let rust_args = [
+    "run", "--quiet", "--locked", "--release", "--manifest-path", manifest_path,
+    "--", "--repo-root", repo_root, "digest",
+  ]
+  let moon_args = [
+    "run", "--quiet", "--frozen", "--release", "--target", "native", "cmd/winmd_pprint",
+    "--", "--repo-root", repo_root, "digest",
+  ]
+  let mut rust_result : CommandResult? = None
+  let mut moon_result : CommandResult? = None
+  @async.with_task_group(group => {
+    let rust_task = group.spawn(() => {
+      run_command("Rust winmd_pprint", "cargo", rust_args, repo_root)
+    })
+    let moon_task = group.spawn(() => {
+      run_command("MoonBit winmd_pprint", "moon", moon_args, repo_root)
+    })
+    rust_result = Some(rust_task.wait())
+    moon_result = Some(moon_task.wait())
+  }) catch {
+    CompareError(msg) => raise CompareError(msg)
+    err => fail_compare("failed running comparison commands: \{err}")
+  }
+  guard rust_result is Some(rust) && moon_result is Some(moon) else {
+    fail_compare("comparison tasks did not produce outputs")
+  }
+  let stats = compare_inventory_protocols(rust, moon, inventory_files)
+  let summary = "matched \{stats.file_digest_count} complete-file digests covering " +
+    "\{stats.total_record_count} canonical records\n"
+  @stdio.stdout.write(@utf8.encode(summary)) catch {
+    err => fail_compare("failed writing stdout: \{@debug.to_string(err)}")
+  }
+}
+
+///|
+fn main {
+  run_main() catch {
+    CompareError(msg) => {
+      @stdio.stderr.write(@utf8.encode("error: \{msg}\n")) catch {
+        _ => ()
+      }
+      @env.exit(1)
+    }
+  }
+}
+
+///|
+fn test_encode_file(file : String) -> String {
+  @hex.encode(@utf8.encode(file))
+}
+
+///|
+fn test_repeat(text : String, count : Int32) -> String {
+  let buf = StringBuilder()
+  for _ in 0..<count {
+    buf.write_string(text)
+  }
+  buf.to_string()
+}
+
+///|
+fn test_protocol(file : String, records : String, sha256 : String) -> Bytes {
+  @utf8.encode(
+    "digest-v1\n" +
+    "digest|f=\{test_encode_file(file)}|records=\{records}|sha256=\{sha256}\n",
+  )
+}
+
+///|
+fn test_inventory_protocol(entries : Array[(String, String, String)]) -> Bytes {
+  let buf = @buffer.Buffer()
+  buf.write_bytesview(DIGEST_MARKER)
+  for entry in entries {
+    let (file, records, sha256) = entry
+    buf.write_bytesview(
+      @utf8.encode(
+        "digest|f=\{test_encode_file(file)}|records=\{records}|sha256=\{sha256}\n",
+      ),
+    )
+  }
+  buf.to_bytes()
+}
+
+///|
+fn test_result(
+  name : String,
+  stdout : Bytes,
+  command~ : String = "",
+  args~ : Array[String] = [],
+) -> CommandResult {
+  { name, command, args, stdout, }
+}
+
+///|
+fn expect_compare_error(
+  f : () -> Unit raise CompareError,
+  expected_substring : String,
+) -> Unit raise {
+  let result : Result[Unit, CompareError] = Ok(f()) catch { e => Err(e) }
+  match result {
+    Ok(_) =>
+      fail(
+        "expected CompareError containing \{expected_substring}, but succeeded",
+      )
+    Err(CompareError(msg)) =>
+      if !msg.contains(expected_substring) {
+        fail(
+          "expected CompareError containing \{json_quote(expected_substring)}, got \{json_quote(msg)}",
+        )
+      }
+  }
+}
+
+///|
+test "protocol validation rejects empty stdout from either implementation" {
+  for name in ["Rust winmd_pprint", "MoonBit winmd_pprint"] {
+    expect_compare_error(
+      () => {
+        validate_inventory_protocol(test_result(name, b""), ["alpha.winmd"])
+        |> ignore
+      },
+      "empty stdout",
+    )
+  }
+}
+
+///|
+test "protocol validation accepts a one-file inventory" {
+  let valid = test_protocol("alpha.winmd", "3", test_repeat("00", 32))
+  let records = validate_inventory_protocol(
+    test_result("test implementation", valid),
+    ["alpha.winmd"],
+  )
+  assert_eq(records.length(), 1)
+  assert_eq(records[0].file, "alpha.winmd")
+  assert_eq(records[0].record_count, 3L)
+  assert_eq(records[0].sha256, test_repeat("00", 32))
+}
+
+///|
+test "inventory protocol validates every digest in inventory order" {
+  let files = ["alpha.winmd", "β.winmd"]
+  let stdout = test_inventory_protocol([
+    (files[0], "3", test_repeat("00", 32)),
+    (files[1], "4", test_repeat("11", 32)),
+  ])
+  let records = validate_inventory_protocol(
+    test_result("test implementation", stdout),
+    files,
+  )
+  assert_eq(records.length(), 2)
+  assert_eq(records[0].file, files[0])
+  assert_eq(records[0].record_count, 3L)
+  assert_eq(records[1].file, files[1])
+  assert_eq(records[1].record_count, 4L)
+  expect_compare_error(
+    () => {
+      validate_inventory_protocol(test_result("test implementation", stdout), [
+        files[1],
+        files[0],
+      ])
+      |> ignore
+    },
+    "emitted a digest for \"alpha.winmd\"; expected \"β.winmd\"",
+  )
+}
+
+///|
+test "protocol validation rejects zero or multiple digest records" {
+  let valid = test_protocol("alpha.winmd", "3", test_repeat("00", 32))
+  expect_compare_error(
+    () => {
+      validate_inventory_protocol(
+        test_result("test implementation", b"digest-v1\n"),
+        ["alpha.winmd"],
+      )
+      |> ignore
+    },
+    "emitted 0 digest records; expected 1 inventory records",
+  )
+  let buf = @buffer.Buffer()
+  buf.write_bytesview(valid)
+  buf.write_bytesview(valid[DIGEST_MARKER.length():])
+  expect_compare_error(
+    () => {
+      validate_inventory_protocol(
+        test_result("test implementation", buf.to_bytes()),
+        ["alpha.winmd"],
+      )
+      |> ignore
+    },
+    "emitted 2 digest records; expected 1 inventory records",
+  )
+}
+
+///|
+test "protocol validation rejects a digest for a different file" {
+  let stdout = test_protocol("β.winmd", "4", test_repeat("11", 32))
+  expect_compare_error(
+    () => {
+      validate_inventory_protocol(test_result("test implementation", stdout), [
+        "alpha.winmd",
+      ])
+      |> ignore
+    },
+    "emitted a digest for \"β.winmd\"; expected \"alpha.winmd\"",
+  )
+}
+
+///|
+test "protocol validation rejects malformed output" {
+  let malformed = @utf8.encode(
+    "digest-v1\ndigest|f=\{test_encode_file("alpha.winmd")}|records=0|section=types|sha256=\{test_repeat("00", 32)}\n",
+  )
+  expect_compare_error(
+    () => {
+      validate_inventory_protocol(
+        test_result("test implementation", malformed),
+        ["alpha.winmd"],
+      )
+      |> ignore
+    },
+    "digest record is malformed",
+  )
+}
+
+///|
+test "protocol validation rejects a wrong marker or missing trailing LF" {
+  let valid = test_protocol("alpha.winmd", "3", test_repeat("00", 32))
+  let wrong_marker = FixedArray::from_iter(valid.iter())
+  wrong_marker[6] = b'2'
+  expect_compare_error(
+    () => {
+      validate_inventory_protocol(
+        test_result("test implementation", Bytes::from_array(wrong_marker)),
+        ["alpha.winmd"],
+      )
+      |> ignore
+    },
+    "does not start with the digest-v1 LF marker",
+  )
+  let no_lf = valid[:valid.length() - 1].to_owned()
+  expect_compare_error(
+    () => {
+      validate_inventory_protocol(test_result("test implementation", no_lf), [
+        "alpha.winmd",
+      ])
+      |> ignore
+    },
+    "does not end in a raw LF byte",
+  )
+}
+
+///|
+test "protocol validation rejects CR line endings" {
+  let crlf = @utf8.encode(
+    "digest-v1\r\ndigest|f=\{test_encode_file("alpha.winmd")}|records=3|sha256=\{test_repeat("00", 32)}\r\n",
+  )
+  expect_compare_error(
+    () => {
+      validate_inventory_protocol(test_result("test implementation", crlf), [
+        "alpha.winmd",
+      ])
+      |> ignore
+    },
+    "contains CR",
+  )
+}
+
+///|
+test "protocol validation rejects invalid UTF-8" {
+  let valid = test_protocol("alpha.winmd", "3", test_repeat("00", 32))
+  let invalid = FixedArray::from_iter(valid.iter())
+  invalid[valid.length() - 10] = b'\xff'
+  expect_compare_error(
+    () => {
+      validate_inventory_protocol(
+        test_result("test implementation", Bytes::from_array(invalid)),
+        ["alpha.winmd"],
+      )
+      |> ignore
+    },
+    "invalid UTF-8",
+  )
+}
+
+///|
+test "protocol validation rejects an invalid SHA-256 digest" {
+  for
+    sha256 in [
+      test_repeat("00", 31),
+      test_repeat("AA", 32),
+      test_repeat("gg", 32),
+    ] {
+    let invalid = test_protocol("alpha.winmd", "0", sha256)
+    expect_compare_error(
+      () => {
+        validate_inventory_protocol(
+          test_result("test implementation", invalid),
+          ["alpha.winmd"],
+        )
+        |> ignore
+      },
+      "invalid lowercase SHA-256 digest",
+    )
+  }
+}
+
+///|
+test "protocol validation rejects non-canonical record counts" {
+  for record_count in ["-1", "01"] {
+    let invalid = test_protocol(
+      "alpha.winmd",
+      record_count,
+      test_repeat("00", 32),
+    )
+    expect_compare_error(
+      () => {
+        validate_inventory_protocol(
+          test_result("test implementation", invalid),
+          ["alpha.winmd"],
+        )
+        |> ignore
+      },
+      "not a canonical nonnegative decimal",
+    )
+  }
+  let overflow = test_protocol(
+    "alpha.winmd",
+    "9223372036854775808",
+    test_repeat("00", 32),
+  )
+  expect_compare_error(
+    () => {
+      validate_inventory_protocol(
+        test_result("test implementation", overflow),
+        ["alpha.winmd"],
+      )
+      |> ignore
+    },
+    "outside the 64-bit signed integer range",
+  )
+}
+
+///|
+test "protocol validation rejects a non-lowercase-hex filename" {
+  let encoded = test_encode_file("alpha.winmd").to_upper()
+  let invalid = @utf8.encode(
+    "digest-v1\ndigest|f=\{encoded}|records=0|sha256=\{test_repeat("00", 32)}\n",
+  )
+  expect_compare_error(
+    () => {
+      validate_inventory_protocol(test_result("test implementation", invalid), [
+        "alpha.winmd",
+      ])
+      |> ignore
+    },
+    "invalid lowercase hexadecimal filename",
+  )
+}
+
+///|
+test "one-file inventory comparison reports matching record count" {
+  let valid = test_protocol("alpha.winmd", "3", test_repeat("00", 32))
+  let rust = test_result("Rust winmd_pprint", valid, command="cargo", args=[
+    "digest",
+  ])
+  let moon = test_result("MoonBit winmd_pprint", valid, command="moon", args=[
+    "digest",
+  ])
+  let stats = compare_inventory_protocols(rust, moon, ["alpha.winmd"])
+  assert_eq(stats.file_digest_count, 1)
+  assert_eq(stats.total_record_count, 3L)
+}
+
+///|
+test "inventory comparison reports the first differing digest" {
+  let valid = test_protocol("alpha.winmd", "3", test_repeat("00", 32))
+  let changed = test_protocol("alpha.winmd", "3", test_repeat("22", 32))
+  let rust = test_result("Rust winmd_pprint", valid, command="cargo", args=[
+    "run", "--", "digest",
+  ])
+  let moon = test_result("MoonBit winmd_pprint", changed, command="moon", args=[
+    "run", "--", "digest",
+  ])
+  let result : Result[ComparisonStats, CompareError] = Ok(
+    compare_inventory_protocols(rust, moon, ["alpha.winmd"]),
+  ) catch {
+    e => Err(e)
+  }
+  match result {
+    Ok(_) => fail("expected mismatch CompareError")
+    Err(CompareError(msg)) => {
+      assert_true(msg.contains("stdout differs at byte "))
+      assert_true(msg.contains("(line 2, column "))
+      assert_true(
+        msg.contains("Digest file: \"alpha.winmd\" (inventory index 0)"),
+      )
+      assert_true(msg.contains("Rust line: \"digest|"))
+      assert_true(msg.contains("MoonBit line: \"digest|"))
+      assert_true(
+        msg.contains("Rust reproduction: \"cargo\" \"run\" \"--\" \"digest\""),
+      )
+      assert_true(
+        msg.contains("MoonBit reproduction: \"moon\" \"run\" \"--\" \"digest\""),
+      )
+    }
+  }
+}
+
+///|
+test "single-run inventory comparison aggregates matching digest records" {
+  let files = ["alpha.winmd", "β.winmd"]
+  let stdout = test_inventory_protocol([
+    (files[0], "3", test_repeat("00", 32)),
+    (files[1], "4", test_repeat("11", 32)),
+  ])
+  let rust = test_result("Rust winmd_pprint", stdout, command="cargo", args=[
+    "digest",
+  ])
+  let moon = test_result("MoonBit winmd_pprint", stdout, command="moon", args=[
+    "digest",
+  ])
+  let stats = compare_inventory_protocols(rust, moon, files)
+  assert_eq(stats.file_digest_count, 2)
+  assert_eq(stats.total_record_count, 7L)
+}
+
+///|
+test "byte comparison reports equality and the first mismatch" {
+  let valid = test_protocol("alpha.winmd", "3", test_repeat("00", 32))
+  assert_eq(first_difference(valid, valid), -1)
+  let changed = FixedArray::from_iter(valid.iter())
+  changed[valid.length() - 2] = changed[valid.length() - 2] ^ b'\x01'
+  assert_eq(
+    first_difference(valid, Bytes::from_array(changed)),
+    valid.length() - 2,
+  )
+}

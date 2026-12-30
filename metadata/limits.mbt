@@ -1,5 +1,6 @@
 ///|
 /// Shared denial-of-service limits for library, CLI, fixtures, and fuzzing.
+#derive(Debug, Eq)
 pub(all) struct ParserLimits {
   max_file_size : Int32
   max_stream_size : Int32
@@ -9,7 +10,7 @@ pub(all) struct ParserLimits {
   max_attribute_depth : Int32
   max_generic_args : Int32
   max_single_allocation : Int32
-} derive(Debug, Eq)
+}
 
 ///|
 /// Defaults cover the 24,328,704-byte vendored maximum with explicit margin.

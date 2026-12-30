@@ -21,9 +21,6 @@ jobs:
       - uses: hustcer/setup-moonbit@develop
         with:
           version: ${{ matrix.version }}
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 22
       - run: moon version --all
       - run: moon update
       - name: Check parser and generator
@@ -44,11 +41,11 @@ jobs:
           moon test --target native --release *> root-release-test.log
           if ($LASTEXITCODE -ne 0) { Get-Content root-release-test.log -Tail 100; exit $LASTEXITCODE }
           Get-Content root-release-test.log -Tail 5
-      - run: node --test tools/compare_dump_test.mjs
+      - run: moon test --target native tools/compare_dump.mbtx
       - name: Stage complete bindings distribution
         run: |
           $stagedModule = Join-Path $env:RUNNER_TEMP 'win32api-validation'
-          python tools/package_win32api.py --stage $stagedModule
+          moon run --target native tools/package_win32api.mbtx -- --stage $stagedModule
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           "BINDINGS_DIRECTORY=$stagedModule" >> $env:GITHUB_ENV
       - name: Check all generated bindings
@@ -64,7 +61,7 @@ jobs:
         run: |
           moon package *> root-package.log
           if ($LASTEXITCODE -ne 0) { Get-Content root-package.log -Tail 100; exit $LASTEXITCODE }
-          python tools/check_parser_archive.py _build/publish/moonbit-community-win32-0.1.0.zip *> root-archive-test.log
+          moon run --target native tools/check_parser_archive.mbtx -- _build/publish/moonbit-community-win32-0.1.0.zip *> root-archive-test.log
           if ($LASTEXITCODE -ne 0) { Get-Content root-archive-test.log -Tail 100; exit $LASTEXITCODE }
           Get-Content root-archive-test.log -Tail 15
       - uses: actions/upload-artifact@v4

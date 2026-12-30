@@ -1,12 +1,14 @@
 ///|
+#derive(Debug, Eq, Compare)
 pub(all) enum MemberKind {
   FieldMember
   MethodMember
   PropertyMember
   EventMember
-} derive(Debug, Eq, Compare)
+}
 
 ///|
+#derive(Debug, Eq)
 pub(all) struct MemberIdentity {
   declaring_type : TypeIdentity
   kind : MemberKind
@@ -14,24 +16,26 @@ pub(all) struct MemberIdentity {
   normalized_signature : String
   generic_arity : Int32
   association : String
-} derive(Debug, Eq)
+}
 
 ///|
+#derive(Debug, Eq)
 pub(all) enum ResolvedMemberLocation {
   ResolvedField(Int32)
   ResolvedMethod(Int32)
   ResolvedProperty(Int32)
   ResolvedEvent(Int32)
-} derive(Debug, Eq)
+}
 
 ///|
+#derive(Debug, Eq)
 pub(all) struct ResolvedMember {
   identity : MemberIdentity
   stable_key : String
   model_index : Int32
   type_index : Int32
   location : ResolvedMemberLocation
-} derive(Debug, Eq)
+}
 
 ///|
 fn member_kind_key(kind : MemberKind) -> String {

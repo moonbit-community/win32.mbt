@@ -1,13 +1,15 @@
 ///|
+#derive(Debug, Eq, Compare)
 pub(all) enum ParameterDirection {
   InputParameter
   OutputParameter
   InputOutputParameter
   UnspecifiedByRefParameter
   ReturnParameter
-} derive(Debug, Eq, Compare)
+}
 
 ///|
+#derive(Debug, Eq)
 pub(all) struct ResolvedParameterSemantics {
   sequence : Int32
   direction : ParameterDirection
@@ -17,15 +19,16 @@ pub(all) struct ResolvedParameterSemantics {
   length_arguments : Array[AttributeSemanticInteger]
   readonly_array_compat : Bool
   writeonly_array_compat : Bool
-} derive(Debug, Eq)
+}
 
 ///|
+#derive(Debug, Eq)
 pub(all) struct ResolvedMethodParameterSemantics {
   return_value : ResolvedParameterSemantics
   parameters : Array[ResolvedParameterSemantics]
   is_default_overload : Bool
   return_value_names : Array[String]
-} derive(Debug, Eq)
+}
 
 ///|
 fn signature_is_by_ref(signature : TypeSignature) -> Bool {

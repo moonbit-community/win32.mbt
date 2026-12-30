@@ -1,15 +1,17 @@
 ///|
+#derive(Debug, Eq)
 pub(all) struct LocatedSemanticAttribute {
   model_index : Int32
   owner : DecodedIndex
   value : SemanticCustomAttribute
-} derive(Debug, Eq)
+}
 
 ///|
 /// Sorted semantic attribute index; owner queries never trust CustomAttribute order.
+#derive(Debug, Eq)
 pub(all) struct AttributeSemanticIndex {
   entries : Array[LocatedSemanticAttribute]
-} derive(Debug, Eq)
+}
 
 ///|
 fn located_attribute_compare(

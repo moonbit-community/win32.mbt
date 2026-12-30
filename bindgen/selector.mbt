@@ -1,18 +1,20 @@
 ///|
+#derive(Debug, Eq, Compare)
 pub(all) enum SelectorKind {
   SelectAll
   SelectNamespace
   SelectExact
   SelectPrefix
   SelectAuto
-} derive(Debug, Eq, Compare)
+}
 
 ///|
+#derive(Debug, Eq)
 pub(all) struct Selector {
   kind : SelectorKind
   value : String
   original : String
-} derive(Debug, Eq)
+}
 
 ///|
 pub fn parse_selector(text : String) -> Selector raise BindgenError {

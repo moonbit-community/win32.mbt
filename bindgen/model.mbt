@@ -5,9 +5,10 @@ pub let bindgen_schema_version : Int32 = 4
 pub let desktop_policy_version : String = "x64-desktop-v2"
 
 ///|
+#derive(Debug, Eq, Compare)
 pub(all) enum BindgenProfile {
   X64Desktop
-} derive(Debug, Eq, Compare)
+}
 
 ///|
 pub fn BindgenProfile::stable_name(self : BindgenProfile) -> String {
@@ -17,6 +18,7 @@ pub fn BindgenProfile::stable_name(self : BindgenProfile) -> String {
 }
 
 ///|
+#derive(Debug, Eq, Compare)
 pub(all) enum BindgenItemKind {
   Win32ConstantItem
   Win32TypeItem
@@ -30,7 +32,7 @@ pub(all) enum BindgenItemKind {
   PropertyItem
   EventItem
   DependencyOnlyTypeItem
-} derive(Debug, Eq, Compare)
+}
 
 ///|
 pub fn BindgenItemKind::stable_name(self : BindgenItemKind) -> String {
@@ -51,6 +53,7 @@ pub fn BindgenItemKind::stable_name(self : BindgenItemKind) -> String {
 }
 
 ///|
+#derive(Debug, Eq)
 pub(all) struct ItemIdentity {
   canonical_key : String
   namespace_name : String
@@ -60,7 +63,7 @@ pub(all) struct ItemIdentity {
   source_file : String
   source_table : String
   source_rid : Int32
-} derive(Debug, Eq)
+}
 
 ///|
 pub fn ItemIdentity::display_name(self : ItemIdentity) -> String {
@@ -72,6 +75,7 @@ pub fn ItemIdentity::display_name(self : ItemIdentity) -> String {
 }
 
 ///|
+#derive(Debug, Eq, Compare)
 pub(all) enum DependencyKind {
   FieldTypeDependency
   ParameterTypeDependency
@@ -84,7 +88,7 @@ pub(all) enum DependencyKind {
   OwnerTypeDependency
   RuntimeHelperDependency
   LayoutDependency
-} derive(Debug, Eq, Compare)
+}
 
 ///|
 pub fn DependencyKind::stable_name(self : DependencyKind) -> String {
@@ -104,40 +108,45 @@ pub fn DependencyKind::stable_name(self : DependencyKind) -> String {
 }
 
 ///|
+#derive(Debug, Eq)
 pub(all) struct DependencyEdge {
   from_key : String
   to_key : String
   kind : DependencyKind
   detail : String
-} derive(Debug, Eq)
+}
 
 ///|
+#derive(Debug, Eq, Compare)
 pub(all) enum CallbackThreading {
   CallbackSynchronous
   CallbackApartmentThread
   CallbackRuntimeThread
   CallbackArbitraryNativeThread
   CallbackThreadingUnknown
-} derive(Debug, Eq, Compare)
+}
 
 ///|
+#derive(Debug, Eq, Compare)
 pub(all) enum CallbackLifetime {
   CallbackCallScoped
   CallbackRegistrationScoped
   CallbackObjectScoped
   CallbackLifetimeUnknown
-} derive(Debug, Eq, Compare)
+}
 
 ///|
+#derive(Debug, Eq)
 pub(all) enum Ownership {
   BorrowedOwnership
   TransferredOwnership
   CallerReleasedOwnership(String)
   CalleeOwnedOwnership
   OwnershipUnknown
-} derive(Debug, Eq)
+}
 
 ///|
+#derive(Debug, Eq, Compare)
 pub(all) enum AbiScalar {
   AbiI8
   AbiU8
@@ -152,9 +161,10 @@ pub(all) enum AbiScalar {
   AbiBool32
   AbiChar16
   AbiHResult
-} derive(Debug, Eq, Compare)
+}
 
 ///|
+#derive(Debug, Eq)
 pub(all) enum ExactAbiType {
   AbiVoid
   AbiScalarType(AbiScalar)
@@ -163,7 +173,7 @@ pub(all) enum ExactAbiType {
     @metadata.CallingConvention,
     String?,
     Array[ExactAbiType],
-    ExactAbiType
+    ExactAbiType,
   )
   AbiAggregate(String, Int32, Int32)
   AbiFixedArray(ExactAbiType, Int32)
@@ -174,11 +184,12 @@ pub(all) enum ExactAbiType {
   AbiPString
   AbiPWString
   AbiUnknown(String)
-} derive(Debug, Eq)
+}
 
 ///|
 /// The safe operation that can be generated for one aggregate field without
 /// changing the field's native ABI representation.
+#derive(Debug, Eq)
 pub(all) enum AggregateFieldAdaptation {
   AggregateScalarField
   AggregateEnumField(@metadata.TypeIdentity)
@@ -191,13 +202,14 @@ pub(all) enum AggregateFieldAdaptation {
     @metadata.CallingConvention,
     String?,
     Array[ExactAbiType],
-    ExactAbiType
+    ExactAbiType,
   )
   AggregateRawPointerField
   AggregateOpaqueField(String)
-} derive(Debug, Eq)
+}
 
 ///|
+#derive(Debug, Eq)
 pub(all) struct AggregateFieldLayout {
   metadata_name : String
   offset : Int32
@@ -207,11 +219,12 @@ pub(all) struct AggregateFieldLayout {
   semantic_type : @metadata.TypeSignature
   adaptation : AggregateFieldAdaptation
   initialize_with_aggregate_size : Bool
-} derive(Debug, Eq)
+}
 
 ///|
 /// Complete x64 layout of a selected metadata aggregate. The selected
 /// location has already been profile-filtered before this model is built.
+#derive(Debug, Eq)
 pub(all) struct AggregateLayout {
   identity : @metadata.TypeIdentity
   size : Int32
@@ -219,9 +232,10 @@ pub(all) struct AggregateLayout {
   packing : Int32
   explicit_layout : Bool
   fields : Array[AggregateFieldLayout]
-} derive(Debug, Eq)
+}
 
 ///|
+#derive(Debug, Eq, Compare)
 pub(all) enum FfiCarrier {
   CarrierUnit
   CarrierInt
@@ -238,17 +252,19 @@ pub(all) enum FfiCarrier {
   CarrierBorrowedRefUInt
   CarrierBorrowedRefInt64
   CarrierBorrowedRefUInt64
-} derive(Debug, Eq, Compare)
+}
 
 ///|
+#derive(Debug, Eq)
 pub(all) struct LoweredParameter {
   name : String
   abi_type : ExactAbiType
   carrier : FfiCarrier
   ownership : Ownership
-} derive(Debug, Eq)
+}
 
 ///|
+#derive(Debug, Eq)
 pub(all) struct LoweredSignature {
   parameters : Array[LoweredParameter]
   return_abi : ExactAbiType
@@ -258,9 +274,10 @@ pub(all) struct LoweredSignature {
   is_winrt_abi : Bool
   logical_return_abi : ExactAbiType?
   consumer_hidden_parameters : Int32
-} derive(Debug, Eq)
+}
 
 ///|
+#derive(Debug, Eq)
 pub(all) struct SafeCallbackType {
   delegate_name : String
   calling_convention : @metadata.CallingConvention
@@ -268,9 +285,10 @@ pub(all) struct SafeCallbackType {
   return_type : ExactAbiType
   threading : CallbackThreading
   lifetime : CallbackLifetime
-} derive(Debug, Eq)
+}
 
 ///|
+#derive(Debug, Eq)
 pub(all) enum SafeValueType {
   SafeUnit
   SafeScalar(AbiScalar)
@@ -284,16 +302,18 @@ pub(all) enum SafeValueType {
   SafeEnum(@metadata.TypeIdentity, AbiScalar)
   SafeScalarRef(AbiScalar)
   SafeCallback(SafeCallbackType)
-} derive(Debug, Eq)
+}
 
 ///|
+#derive(Debug, Eq)
 pub(all) struct SafeArrayLengthBinding {
   length_parameter_index : Int32
   includes_nul : Bool
   code_units : Bool
-} derive(Debug, Eq)
+}
 
 ///|
+#derive(Debug, Eq)
 pub(all) struct SafeParameter {
   name : String
   raw_parameter_index : Int32
@@ -302,16 +322,18 @@ pub(all) struct SafeParameter {
   direction : @metadata.ParameterDirection
   length_binding : SafeArrayLengthBinding?
   keepalive : Bool
-} derive(Debug, Eq)
+}
 
 ///|
+#derive(Debug, Eq)
 pub(all) enum SafeReturnProjection {
   SafeDirectReturn(SafeValueType)
   SafeBooleanReturn
   SafeVoidReturn
-} derive(Debug, Eq)
+}
 
 ///|
+#derive(Debug, Eq, Compare)
 pub(all) enum FailureStrategy {
   FailureNever
   FailureHResult
@@ -322,24 +344,26 @@ pub(all) enum FailureStrategy {
   FailureMinusOneWithLastError
   FailureGetMessage
   FailureBooleanResult
-} derive(Debug, Eq, Compare)
+}
 
 ///|
+#derive(Debug, Eq)
 pub(all) struct SafeSignature {
   parameters : Array[SafeParameter]
   return_projection : SafeReturnProjection
   failure_strategy : FailureStrategy
   capture_last_error : Bool
-} derive(Debug, Eq)
+}
 
 ///|
+#derive(Debug, Eq)
 pub(all) enum ProjectionStatus {
   EmittedRaw
   EmittedRawAndConsumer
   ProfileExcluded(String, Array[DependencyEdge])
   NonCallable(String)
   ProjectionError(String)
-} derive(Debug, Eq)
+}
 
 ///|
 fn ProjectionStatus::is_emitted(self : ProjectionStatus) -> Bool {
@@ -358,6 +382,7 @@ pub fn ProjectionStatus::stable_name(self : ProjectionStatus) -> String {
 }
 
 ///|
+#derive(Debug, Eq)
 pub(all) struct ProjectedItem {
   identity : ItemIdentity
   type_identity : @metadata.TypeIdentity
@@ -373,65 +398,74 @@ pub(all) struct ProjectedItem {
   public_package : String?
   public_name : String?
   owner_package : String?
-} derive(Debug, Eq)
+}
 
 ///|
 /// Public declarations either belong to a namespace facade, to a projected
 /// metadata type, or remain implementation-only ABI targets.
+#derive(Debug, Eq)
 pub(all) enum PublicApiScope {
   PackageApiScope
   TypeApiScope(@metadata.TypeIdentity)
   InternalApiScope
-} derive(Debug, Eq)
+}
 
 ///|
 /// A public metadata surface method may dispatch through a different ABI
 /// interface method. Both identities remain explicit in the bindgen model.
+#derive(Debug, Eq)
 pub(all) struct SurfaceAbiMapping {
   surface_member_key : String
   abi_target_key : String
-} derive(Debug, Eq)
+}
 
 ///|
+#derive(Debug, Eq)
 pub(all) struct GeneratedFile {
   relative_path : String
   content : String
   kind : String
-} derive(Debug, Eq)
+}
 
 ///|
+#derive(Debug, Eq)
 pub(all) struct GenerationPlan {
   files : Array[GeneratedFile]
-} derive(Debug, Eq)
+}
 
 ///|
+#derive(Debug, Eq)
 pub(all) struct InventoryInput {
   filename : String
   sha256 : String
   file_kind : @metadata.MetadataFileKind
-} derive(Debug, Eq)
+}
 
 ///|
+#derive(Debug, Eq)
 pub(all) struct ProfileDecision {
   included : Bool
   policy_id : String
   reason : String?
-} derive(Debug, Eq)
+}
 
 ///|
+#derive(Debug, Eq)
 pub(all) struct PackageEdge {
   from_package : String
   to_package : String
-} derive(Debug, Eq)
+}
 
 ///|
+#derive(Debug, Eq)
 pub(all) struct OwnerComponent {
   members : Array[String]
   owner_package : String
   digest : String
-} derive(Debug, Eq)
+}
 
 ///|
+#derive(Debug, Eq)
 pub(all) enum IndexedLocation {
   IndexedType(Int32, Int32)
   IndexedField(Int32, Int32, Int32)
@@ -441,9 +475,10 @@ pub(all) enum IndexedLocation {
   IndexedRuntimeClassMethod(Int32, Int32, Int32, String?)
   IndexedRuntimeClassInstanceMethod(Int32, Int32)
   IndexedRuntimeHelper(String)
-} derive(Debug, Eq)
+}
 
 ///|
+#derive(Debug, Eq)
 pub(all) struct IndexedItem {
   identity : ItemIdentity
   public_scope : PublicApiScope
@@ -456,27 +491,30 @@ pub(all) struct IndexedItem {
   type_identity : @metadata.TypeIdentity
   type_category : @metadata.MetadataTypeCategory
   projection_eligible : Bool
-} derive(Debug, Eq)
+}
 
 ///|
+#derive(Debug, Eq)
 pub(all) struct BindgenIndex {
   items : Array[IndexedItem]
   dependencies : Array[DependencyEdge]
   namespace_nodes : Array[String]
   namespace_edges : Array[PackageEdge]
   profile_exclusions : Map[String, String]
-} derive(Debug, Eq)
+}
 
 ///|
 /// Metadata after architecture variants have been resolved for one bindgen
 /// profile, plus stable item keys that must remain visible as profile-excluded.
+#derive(Debug, Eq)
 pub(all) struct ProfileSelection {
   universe : @metadata.ResolvedUniverse
   exclusions : Map[String, String]
-} derive(Debug, Eq)
+}
 
 ///|
+#derive(Debug, Eq)
 pub(all) struct BindingsModuleConfig {
   name : String
   source_root : String
-} derive(Debug, Eq)
+}

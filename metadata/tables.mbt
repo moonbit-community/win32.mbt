@@ -1,4 +1,5 @@
 ///|
+#derive(Debug, Eq)
 pub(all) enum ColumnKind {
   U8Column
   U16Column
@@ -8,30 +9,34 @@ pub(all) enum ColumnKind {
   BlobIndex
   SimpleIndex(TableKind)
   CodedIndex(CodedIndexKind)
-} derive(Debug, Eq)
+}
 
 ///|
+#derive(Debug, Eq)
 pub(all) struct ColumnSpec {
   name : String
   kind : ColumnKind
-} derive(Debug, Eq)
+}
 
 ///|
+#derive(Debug, Eq)
 pub(all) struct TableInfo {
   kind : TableKind
   row_count : Int32
   row_width : Int32
   row_offset : Int32
-} derive(Debug, Eq)
+}
 
 ///|
+#derive(Debug, Eq)
 pub(all) struct TableRow {
   table : TableKind
   rid : Int32
   values : Array[(String, UInt32)]
-} derive(Debug, Eq)
+}
 
 ///|
+#derive(Debug, Eq)
 pub(all) struct Tables {
   bytes : Bytes
   compressed : Bool
@@ -43,7 +48,7 @@ pub(all) struct Tables {
   sorted_mask : UInt64
   row_counts : Array[Int32]
   infos : Array[TableInfo]
-} derive(Debug, Eq)
+}
 
 ///|
 fn column(name : String, kind : ColumnKind) -> ColumnSpec {

@@ -1,10 +1,11 @@
 ///|
 /// Inventory is the only authority selecting CLI-Win32 versus WinRT validation.
+#derive(Debug, Eq)
 pub(all) struct InventoryProfile {
   filename : String
   sha256 : String
   file_kind : MetadataFileKind
-} derive(Debug, Eq)
+}
 
 ///|
 pub fn decode_inventory_profiles(

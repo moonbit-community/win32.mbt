@@ -1,5 +1,6 @@
 ///|
 /// WinRT grammar primitives before global type resolution.
+#derive(Debug, Eq)
 pub(all) enum WinRtPrimitiveToken {
   WinRtBoolean
   WinRtChar16
@@ -15,10 +16,11 @@ pub(all) enum WinRtPrimitiveToken {
   WinRtDouble
   WinRtString
   WinRtObject
-} derive(Debug, Eq)
+}
 
 ///|
 /// Unresolved AST deliberately contains tokens, never final canonical names or IIDs.
+#derive(Debug, Eq)
 pub(all) enum UnresolvedWinRtSignature {
   WinRtPrimitive(WinRtPrimitiveToken)
   WinRtMetadataType(Bool, DecodedIndex)
@@ -33,7 +35,7 @@ pub(all) enum UnresolvedWinRtSignature {
   WinRtRequiredModifier(DecodedIndex, UnresolvedWinRtSignature)
   WinRtOptionalModifier(DecodedIndex, UnresolvedWinRtSignature)
   WinRtPinned(UnresolvedWinRtSignature)
-} derive(Debug, Eq)
+}
 
 ///|
 pub fn unresolved_winrt_signature(
@@ -90,11 +92,12 @@ pub fn unresolved_winrt_signature(
 
 ///|
 /// Fully resolved runtime types used for canonical WinRT signature construction.
+#derive(Debug, Eq)
 pub(all) enum ResolvedWinRtType {
   ResolvedWinRtPrimitive(WinRtPrimitiveToken)
   ResolvedWinRtNamed(TypeIdentity)
   ResolvedWinRtGeneric(TypeIdentity, Array[ResolvedWinRtType])
-} derive(Debug, Eq)
+}
 
 ///|
 fn winrt_primitive_signature(value : WinRtPrimitiveToken) -> String {

@@ -36,11 +36,11 @@ stderr and use a non-zero exit status.
 
 ## Dynamic complete-file comparison
 
-Use the parameter-free Node script to run both release executables concurrently
-without a shell:
+Use the parameter-free MoonBit script to run both release executables
+concurrently without a shell:
 
 ```text
-node tools/compare_dump.mjs
+moon run --target native tools/compare_dump.mbtx
 ```
 
 The script accepts no command-line arguments. It reads

@@ -1,12 +1,13 @@
 ///|
 /// Every ECMA owner/list pair, including the corresponding #- pointer table.
+#derive(Debug, Eq)
 pub(all) enum RowListKind {
   TypeDefFields
   TypeDefMethods
   MethodDefParams
   EventMapEvents
   PropertyMapProperties
-} derive(Debug, Eq)
+}
 
 ///|
 priv struct RowListSpec {

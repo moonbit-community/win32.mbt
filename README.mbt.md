@@ -22,7 +22,7 @@ moon update
 moon check --target native
 moon test --target native
 moon test --target native --release
-node --test tools/compare_dump_test.mjs
+moon test --target native tools/compare_dump.mbtx
 ```
 
 On Windows x64, with the MSVC developer environment initialized, also run:
@@ -47,7 +47,7 @@ both archives and validate the Windows CI result before publishing:
 
 ```text
 moon package
-python tools/package_win32api.py
+moon run --target native tools/package_win32api.mbtx
 ```
 
 The root `.moonignore` excludes `generated/` because it is the independent
